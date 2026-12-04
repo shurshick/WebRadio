@@ -529,6 +529,43 @@ async function main() {
         assert.equal(vm.runInContext('currentTab', rt.context), 'favorites');
         assert(!rt.requests.some(url => url.includes('name=jazz')));
     });
+    await test("clearing search cancels a pending query and invalidates results already in flight", async () => {
+        let finishSearch;
+        const rt = runtime({}, async url => url.includes("name=jazz")
+            ? new Promise(resolve => { finishSearch = () => resolve({ ok: true, json: async () => [{ stationuuid: "late", name: "Late", url_resolved: "https://example.com/late" }] }); })
+            : { ok: true, json: async () => [] }, undefined, true);
+        rt.boot();
+        const input = rt.listeners["searchInput:input"];
+        input({ target: { value: "unused" } });
+        rt.listeners["clearSearch:click"]();
+        rt.clock.advance(500);
+        assert(!rt.requests.some(url => url.includes("name=unused")));
+        input({ target: { value: "jazz" } });
+        rt.clock.advance(400);
+        input({ target: { value: "" } });
+        finishSearch();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(vm.runInContext("currentTab", rt.context), "explore");
+        assert.equal(vm.runInContext("stations.length", rt.context), 0);
+    });
+    await test("invalid preferences and denied storage do not prevent starting a station", () => {
+        const station = { stationuuid: "custom_1", name: "Mine", url_resolved: "https://example.com/live" };
+        for (const volume of ["broken", "2", "-1", ""]) {
+            const rt = runtime({ auraradio_volume: volume, auraradio_custom: JSON.stringify([station]) });
+            rt.boot();
+            assert.equal(rt.nodes.get("audioElement").volume, 0.8);
+            rt.context.localStorage.setItem = () => { throw Error("Storage denied"); };
+            rt.context.playStation("custom_1");
+            assert.equal(rt.nodes.get("audioElement").src, station.url_resolved);
+        }
+    });
+    await test("fallback ignores malformed cache records and lists built-in stations once", async () => {
+        const duplicate = { stationuuid: "builtin-relax", name: "Relax FM", url_resolved: "https://example.com/relax" };
+        const rt = runtime({ auraradio_station_cache: JSON.stringify({ "builtin-relax": duplicate, malformed: null }) }, async () => ({ ok: false }));
+        const result = await rt.context.fetchApi("/stations/topclick/100");
+        assert.equal(result.filter(station => station.stationuuid === duplicate.stationuuid).length, 1);
+        assert(result.every(station => station?.name));
+    });
     await test('country filter keeps active view and catalog playback works', () => {
         const rt = runtime();
         rt.context.switchTab('favorites');
@@ -552,8 +589,8 @@ async function main() {
         assert(fs.statSync(path.join(root, 'vendor/hls.min.js')).size > 100000);
         assert.match(read('sw.js'), /js\/sonara-core\.js/);
         assert.doesNotMatch(read('install-shutdown.bat'), /\/s \/f \/t 0/);
-        assert.match(read('install-shutdown.bat'), /shutdown \/a/);
-        assert.match(read('shutdown-now.vbs'), /shutdown \/a/);
+        assert.doesNotMatch(read('install-shutdown.bat'), /shutdown \/a/);
+        assert.doesNotMatch(read('shutdown-now.vbs'), /shutdown \/a/);
     });
     console.log(`${passed} PASSED, 0 FAILED`);
 }

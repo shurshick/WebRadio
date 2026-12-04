@@ -86,8 +86,8 @@
         return (Array.isArray(input) ? input : []).map(s => {
             if (!s || typeof s !== 'object') return null;
             const id = validateFavoriteUuid(s.stationuuid);
-            const url = typeof s.url_resolved === 'string' ? s.url_resolved.trim() : '';
-            if (!id || seen.has(id) || typeof s.name !== 'string' || !s.name.trim() || !/^https?:\/\//i.test(url) || url.length > 2048) return null;
+            const [url] = normalizeStreamUrls([s.url_resolved]);
+            if (!id || seen.has(id) || typeof s.name !== 'string' || !s.name.trim() || !url) return null;
             seen.add(id);
             const result = { stationuuid: id, name: s.name.trim().slice(0, 256), url_resolved: url };
             result.alternate_urls = stationStreamUrls(s).slice(1);
