@@ -11,11 +11,17 @@ function buildStandalone() {
         html = html.replace(oldText, newText);
     }
 
+    for (const font of ['inter-latin', 'inter-cyrillic', 'fa-solid']) {
+        const file = 'vendor/' + font + '.woff2';
+        replaceOnce(file, 'data:font/woff2;base64,' + fs.readFileSync(path.join(root, file)).toString('base64'));
+    }
+    const licenses = ['Inter-OFL.txt', 'FontAwesome-LICENSE.txt'].map(file => read('vendor/' + file));
+    replaceOnce('</head>', '<!--\n' + licenses.join('\n') + '\n-->\n</head>');
     const hls = read('vendor/hls.min.js');
     const core = read('js/sonara-core.js');
     if (/<\/script/i.test(hls) || /<\/script/i.test(core)) throw new Error('Inline script terminator in dependency');
     replaceOnce(
-        '<script src="vendor/hls.min.js" onerror="this.onerror=null;this.src=\'https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js\'"></script>',
+        '<script src="vendor/hls.min.js"></script>',
         `<script>\n${hls}\n</script>`
     );
     replaceOnce('<script src="js/sonara-core.js"></script>', `<script>\n${core}\n</script>`);

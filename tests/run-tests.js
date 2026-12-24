@@ -130,6 +130,71 @@ async function main() {
         clock.advance(1500); controller.playing(); clock.advance(30000);
         assert.equal(controller.snapshot().retries, 0); controller.stop();
     });
+    await test('successful alternate is preferred after reload until removed or replaced', () => {
+        const rt = runtime({}, undefined, undefined, true);
+        const station = { stationuuid: 'custom_a', name: 'A', url_resolved: 'https://test.invalid/main', alternate_urls: ['https://test.invalid/alt'] };
+        rt.context.playStation('custom_a', false, station);
+        vm.runInContext("playbackController.fail(activeAttemptToken, 'unsupported')", rt.context);
+        rt.clock.advance(1500);
+        vm.runInContext('playbackController.playing()', rt.context);
+        const next = runtime(Object.fromEntries(rt.store));
+        assert.deepEqual([...next.context.playbackUrls(station)], ['https://test.invalid/alt', station.url_resolved]);
+        assert.deepEqual([...next.context.playbackUrls({ ...station, alternate_urls: [] })], [station.url_resolved]);
+        assert.equal(station.url_resolved, 'https://test.invalid/main');
+    });
+    await test('group order survives backup, duplicates and deleted favorites are excluded', () => {
+        const data = Core.createBackup(['x', 'y'], [], [], [], [{ name: 'Дом', ids: ['y', 'x', 'y', 'z'] }]);
+        assert.deepEqual(Core.parseBackup(JSON.stringify(data)).groups, [{ name: 'Дом', ids: ['y', 'x'] }]);
+        const rt = runtime({ sonara_groups: JSON.stringify(data.groups), auraradio_favorites: '["x","y"]' });
+        vm.runInContext("currentTab='favorites'; currentSort='manual'; allLoadedStations=['x','y'].map(id=>({stationuuid:id,name:id,url_resolved:'https://test.invalid/'+id}))", rt.context);
+        rt.context.selectGroup('Дом');
+        assert.equal(vm.runInContext('stations.map(s=>s.name).join()', rt.context), 'y,x');
+        rt.context.toggleFavorite('x');
+        assert.deepEqual(JSON.parse(rt.store.get('sonara_groups'))[0].ids, ['y']);
+    });
+    await test('UTF-8 playlists round trip, filter duplicate and invalid links and exclude HLS segments', () => {
+        const entries = Core.parsePlaylist('\ufeff#EXTM3U\n#EXTINF:-1,Мир, FM\nhttps://test.invalid/a\nhttps://test.invalid/a\nfile:///x\nhttp://test.invalid/live.m3u8');
+        assert.equal(entries.length, 2);
+        assert.equal(entries[0].name, 'Мир, FM');
+        for (const format of ['m3u', 'm3u8', 'pls']) assert.deepEqual(Core.parsePlaylist(Core.exportPlaylist(entries, format)), entries);
+        assert.throws(() => Core.parsePlaylist('#EXTM3U\n#EXT-X-VERSION:3\nhttps://test.invalid/segment.ts'), /HLS/);
+        assert.equal(Core.parsePlaylist('[playlist]\nFile2=https://test.invalid/b\nTitle1=First\nFile1=https://test.invalid/a')[0].name, 'First');
+    });
+    await test('time excludes waiting and stops at station change without double counting starts', () => {
+        const rt = countdownRuntime();
+        const run = script => vm.runInContext(script, rt.context);
+        run('playbackController.playing()');
+        rt.clock.advance(4000);
+        run('playbackController.waiting()');
+        rt.clock.advance(3000);
+        run('playbackController.playing()');
+        rt.clock.advance(2000);
+        rt.context.playStation('custom_1');
+        run('playbackController.playing()');
+        rt.clock.advance(500);
+        rt.context.stopRadio();
+        assert.deepEqual(JSON.parse(rt.store.get('sonara_listening')).map(r => [r.id, r.ms, r.starts]),
+            [['custom_0', 6000, 1], ['custom_1', 500, 1]]);
+    });
+    await test('ICY handles fragmented blocks, missing headers and ID3 cues', async () => {
+        const block = Buffer.alloc(64);
+        block.write("StreamTitle='Радио — Тест';");
+        const response = new Response(new ReadableStream({ start(c) {
+            for (const byte of [0, 0, 0, 4, ...block]) c.enqueue(Uint8Array.of(byte));
+            c.close();
+        }}), { headers: { 'icy-metaint': '3' } });
+        assert.equal(await Core.readIcyTitle(response), 'Радио — Тест');
+        assert.equal(await Core.readIcyTitle(new Response('')), null);
+        assert.equal(Core.cueTitle([{ value: { key: 'TIT2', data: 'Test' } }, { value: { key: 'TPE1', data: 'Artist' } }]), 'Artist — Test');
+        const rt = countdownRuntime();
+        const track = { kind: 'metadata', activeCues: [{ value: { key: 'TIT2', data: '<test>' } }] };
+        rt.context.watchTrack(track, vm.runInContext('activeAttemptToken', rt.context));
+        track.oncuechange();
+        assert.equal(rt.nodes.get('nowPlaying').textContent, '<test>');
+        rt.context.playStation('custom_1');
+        track.oncuechange();
+        assert.equal(rt.nodes.get('nowPlaying').textContent, '');
+    });
     function failSelectedStation(rt) {
         for (let attempt = 0; attempt < 3; attempt++) {
             vm.runInContext("playbackController.fail(activeAttemptToken, 'network')", rt.context);
@@ -435,6 +500,8 @@ async function main() {
     });
     await test('single-file build embeds runtime dependencies', () => {
         const portable = buildStandalone();
+        assert.equal((portable.match(/data:font\/woff2;base64,/g) || []).length, 3);
+        assert.doesNotMatch(portable, /fonts\.googleapis|cdnjs\.cloudflare|vendor\/[^" ]+\.woff2/);
         assert.match(portable, /SonaraCore = api/);
         assert.match(portable, /data:application\/octet-stream;base64,/);
         assert.doesNotMatch(portable, /src="(?:js\/sonara-core|vendor\/hls\.min)\.js"/);
@@ -469,7 +536,7 @@ async function main() {
         const rt = runtime();
         let instance;
         class HlsMock {
-            static Events = { MANIFEST_PARSED: 'manifest', ERROR: 'error' };
+            static Events = { MANIFEST_PARSED: 'manifest', ERROR: 'error', FRAG_CHANGED: 'fragment' };
             static ErrorTypes = { NETWORK_ERROR: 'NETWORK_ERROR', MEDIA_ERROR: 'MEDIA_ERROR' };
             static isSupported() { return true; }
             constructor() { instance = this; this.handlers = {}; this.network = 0; this.media = 0; this.destroyed = false; }
@@ -479,6 +546,8 @@ async function main() {
         }
         rt.context.Hls = HlsMock;
         rt.context.playStreamUrl('https://example.com/live.m3u8');
+        instance.handlers.fragment(null, { frag: { title: 'В эфире' } });
+        assert.equal(rt.nodes.get('nowPlaying').textContent, 'В эфире');
         for (let i = 0; i < 3; i++) {
             rt.context.setPlaybackState('playing');
             instance.handlers.error(null, { fatal: true, type: 'NETWORK_ERROR' });

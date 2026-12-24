@@ -1,11 +1,12 @@
 const scope = self.registration.scope;
 const CACHE_PREFIX = 'sonara-radio:' + scope + ':';
-const CACHE_NAME = CACHE_PREFIX + 'v2.7.0';
+const CACHE_NAME = CACHE_PREFIX + 'v2.8.0';
 const indexURL = new URL('index.html', scope).href;
 const shellURLs = new Set([
     indexURL,
     ...['js/sonara-core.js', 'manifest.json', 'logo-192.png', 'logo-256.png',
-        'logo-512.png', 'vendor/hls.min.js'].map(asset => new URL(asset, scope).href)
+        'logo-512.png', 'vendor/hls.min.js', 'vendor/inter-latin.woff2',
+        'vendor/inter-cyrillic.woff2', 'vendor/fa-solid.woff2'].map(asset => new URL(asset, scope).href)
 ]);
 
 self.addEventListener('install', event => {

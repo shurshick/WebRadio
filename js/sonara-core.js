@@ -98,11 +98,114 @@
         }).filter(Boolean);
     }
 
-    function createBackup(favorites, customStations, savedStations = [], streamOverrides = []) {
+    function cueTitle(cues) {
+        let title = '', artist = '';
+        for (const cue of Array.from(cues || [])) {
+            let frame = cue.value;
+            if (!frame && cue.text) {
+                try { frame = JSON.parse(cue.text); } catch { continue; }
+            }
+            const value = frame?.data ?? frame?.value;
+            if (typeof value !== 'string') continue;
+            const key = frame.key === 'TXXX' ? frame.info : frame.key;
+            if (/^(TIT2|title|StreamTitle)$/i.test(key)) title = value;
+            if (/^(TPE1|artist)$/i.test(key)) artist = value;
+        }
+        return title ? [artist, title].filter(Boolean).join(' — ') : '';
+    }
+
+    async function readIcyTitle(response) {
+        const interval = Number(response.headers.get('icy-metaint'));
+        if (!response.ok || !response.body || !Number.isInteger(interval) || interval < 1 || interval > 262144) return null;
+        const reader = response.body.getReader();
+        let skip = interval, block, offset = 0;
+        try {
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) return null;
+                let pos = Math.min(skip, value.length);
+                skip -= pos;
+                if (pos === value.length) continue;
+                if (!block) block = new Uint8Array(value[pos++] * 16);
+                const part = value.subarray(pos, pos + block.length - offset);
+                block.set(part, offset);
+                offset += part.length;
+                if (offset !== block.length) continue;
+                if (!offset) return undefined;
+                let text;
+                try { text = new TextDecoder('utf-8', { fatal: true }).decode(block); }
+                catch { text = new TextDecoder('windows-1251').decode(block); }
+                return text.match(/StreamTitle='(.*?)';/i)?.[1];
+            }
+        } finally { await reader.cancel().catch(() => {}); }
+    }
+
+    function parsePlaylist(text) {
+        const lines = text.trim().split(/\r\n?|\n/).map(line => line.trim());
+        if (lines.some(line => /^#EXT-X-/i.test(line))) throw new Error('HLS');
+        const entries = new Map();
+        function add(url, name) {
+            const [href] = normalizeStreamUrls([url]);
+            if (href && !entries.has(href)) entries.set(href, {
+                url_resolved: href, name: (name?.trim() || new URL(href).hostname).slice(0, 256)
+            });
+        }
+        if (/^\[playlist\]$/i.test(lines[0])) {
+            const records = new Map();
+            for (const line of lines) {
+                const match = /^(file|title)(\d+)\s*=\s*(.+)$/i.exec(line);
+                if (!match) continue;
+                const index = Number(match[2]);
+                if (!records.has(index)) records.set(index, {});
+                records.get(index)[match[1].toLowerCase()] = match[3];
+            }
+            for (const [, item] of [...records].sort(([a], [b]) => a - b)) add(item.file, item.title);
+        } else {
+            let name;
+            for (const line of lines) {
+                if (/^#EXTINF:/i.test(line)) name = line.match(/,(.*)$/)?.[1];
+                else if (line && !line.startsWith('#')) {
+                    add(line, name);
+                    name = undefined;
+                }
+            }
+        }
+        return [...entries.values()];
+    }
+
+    function exportPlaylist(entries, format) {
+        const pls = format === 'pls';
+        const lines = [pls ? '[playlist]' : '#EXTM3U'];
+        let n = 0;
+        for (const entry of entries) {
+            const [url] = normalizeStreamUrls([entry.url_resolved]);
+            if (!url) continue;
+            const name = entry.name.replace(/[\r\n]+/g, ' ');
+            n++;
+            if (pls) lines.push('File' + n + '=' + url, 'Title' + n + '=' + name, 'Length' + n + '=-1');
+            else lines.push('#EXTINF:-1,' + name, url);
+        }
+        if (pls) lines.push('NumberOfEntries=' + n, 'Version=2');
+        return lines.join('\r\n') + '\r\n';
+    }
+
+    function normalizeGroups(input, favorites) {
+        const allowed = new Set(favorites);
+        const groups = new Map();
+        for (const item of Array.isArray(input) ? input : []) {
+            const name = typeof item?.name === 'string' && item.name.trim().slice(0, 60);
+            if (!name) continue;
+            if (!groups.has(name)) groups.set(name, new Set());
+            for (const id of normalizeStringArray(item.ids)) if (allowed.has(id)) groups.get(name).add(id);
+        }
+        return Array.from(groups, ([name, ids]) => ({ name, ids: [...ids] }));
+    }
+
+    function createBackup(favorites, customStations, savedStations = [], streamOverrides = [], groups = []) {
         const ids = normalizeStringArray(favorites);
         const custom = normalizeCustomStations(customStations);
         const included = new Set([...ids, ...custom.map(s => s.stationuuid)]);
-        return { version: 3, favorites: ids, customStations: custom,
+        return { version: 3, favorites: ids, groups: normalizeGroups(groups, ids), customStations: custom,
             savedStations: normalizeSavedStations(savedStations).filter(s => ids.includes(s.stationuuid)),
             streamOverrides: normalizeStreamOverrides(streamOverrides).filter(s => included.has(s.stationuuid)) };
     }
@@ -114,7 +217,7 @@
             throw new Error('Unsupported backup format');
         }
         const favorites = normalizeStringArray(data.favorites);
-        return { favorites, customStations: normalizeCustomStations(data.customStations),
+        return { favorites, groups: normalizeGroups(data.groups, favorites), customStations: normalizeCustomStations(data.customStations),
             savedStations: normalizeSavedStations(data.savedStations).filter(s => favorites.includes(s.stationuuid)), streamOverrides: normalizeStreamOverrides(data.streamOverrides), legacy: false };
     }
 
@@ -259,5 +362,5 @@
     return { safeNumber, validateFavoriteUuid, normalizeStringArray, validateCustomStation,
         normalizeCustomStations, parseStoredStringArray, parseStoredCustomStations,
         normalizeSavedStations, normalizeStreamUrls, stationStreamUrls, normalizeStreamOverrides, createPlaybackController,
-        createBackup, parseBackup, countryMatches, lastStationSource, createCatalogStore };
+        cueTitle, readIcyTitle, parsePlaylist, exportPlaylist, normalizeGroups, createBackup, parseBackup, countryMatches, lastStationSource, createCatalogStore };
 });
