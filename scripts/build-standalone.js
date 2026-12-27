@@ -15,6 +15,7 @@ function buildStandalone() {
         const file = 'vendor/' + font + '.woff2';
         replaceOnce(file, 'data:font/woff2;base64,' + fs.readFileSync(path.join(root, file)).toString('base64'));
     }
+    replaceOnce('<link rel="stylesheet" href="horizon.css">', '<style>\n' + read('horizon.css') + '\n</style>');
     const licenses = ['Inter-OFL.txt', 'FontAwesome-LICENSE.txt'].map(file => read('vendor/' + file));
     replaceOnce('</head>', '<!--\n' + licenses.join('\n') + '\n-->\n</head>');
     const hls = read('vendor/hls.min.js');

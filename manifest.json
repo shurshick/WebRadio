@@ -1,11 +1,11 @@
 {
   "name": "Sonara Radio",
   "short_name": "Sonara",
-  "description": "Онлайн Радио Каталог",
+  "description": "Sonara Horizon — каталог интернет-радио",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#111827",
-  "theme_color": "#111827",
+  "background_color": "#10161e",
+  "theme_color": "#10161e",
   "icons": [
     {
       "src": "logo-192.png",

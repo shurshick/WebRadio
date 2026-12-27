@@ -498,8 +498,39 @@ async function main() {
         next.context.toggleTheme();
         assert.equal(next.store.get('auraradio_theme'), 'dark');
     });
+    await test('Horizon rows keep playback, favorite, copy and stream editing actions', () => {
+        const rt = runtime({ auraradio_favorites: '["custom_demo"]' });
+        const station = { stationuuid: 'custom_demo', name: 'FM <X> & "Y"', url_resolved: 'https://test.invalid/live', bitrate: 192, codec: 'AAC' };
+        const row = rt.context.renderStationCardHTML(station);
+        assert.match(row, /class="tune"[^>]+onclick="playStation\(/);
+        assert.match(row, /FM &lt;X&gt; &amp; &quot;Y&quot;/);
+        assert.match(row, /192 кбит\/с/);
+        assert.match(row, /aria-pressed="true"/);
+        for (const action of ['toggleFavorite', 'copyStreamUrl', 'openStreamUrlsModal']) assert(row.includes('onclick="' + action + '('));
+        rt.context.renderStations([station]);
+        assert.equal(rt.nodes.get('stationsGrid').innerHTML, row);
+        rt.context.showError();
+        assert.match(rt.nodes.get('emptyTitle').textContent, /Не удалось/);
+        assert(rt.nodes.get('loadMoreContainer').classList.contains('hidden'));
+    });
+    await test('genre count reflects only sections with playable stations', async () => {
+        const rt = runtime({}, async url => ({ ok: true, json: async () => url.includes('/bytag/pop')
+            ? [{ stationuuid: 'one', name: 'FM', url_resolved: 'https://test.invalid/fm' }] : [] }));
+        await rt.context.loadGenresList();
+        assert.equal(rt.nodes.get('stationCount').textContent, 'Станций в списке — 1 · жанров — 1');
+    });
+    await test('Horizon stylesheet and shell version match the installed app', () => {
+        const version = html.match(/Sonara Radio (v\d+\.\d+\.\d+)/)[1];
+        const sw = read('sw.js');
+        assert(sw.includes(version));
+        assert(sw.includes("'horizon.css'"));
+        assert(html.includes('href="horizon.css"'));
+        assert(html.includes('class="ridge"'));
+    });
     await test('single-file build embeds runtime dependencies', () => {
         const portable = buildStandalone();
+        assert(portable.includes(read('horizon.css')));
+        assert.doesNotMatch(portable, /href="horizon\.css"/);
         assert.equal((portable.match(/data:font\/woff2;base64,/g) || []).length, 3);
         assert.doesNotMatch(portable, /fonts\.googleapis|cdnjs\.cloudflare|vendor\/[^" ]+\.woff2/);
         assert.match(portable, /SonaraCore = api/);
