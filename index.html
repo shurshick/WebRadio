@@ -440,7 +440,6 @@
             <button onclick="showCustomStations()"><i class="fa-solid fa-radio" aria-hidden="true"></i>Мои станции</button>
             <button onclick="showQueue()"><i class="fa-solid fa-list-ul" aria-hidden="true"></i>Очередь</button>
             <button onclick="showTracks()"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>История треков</button>
-            <button onclick="showSettings()"><i class="fa-solid fa-gear" aria-hidden="true"></i>Настройки</button>
             <button onclick="showDiagnostics()"><i class="fa-solid fa-signal" aria-hidden="true"></i>Диагностика</button>
         </div>
         <div id="mobileFilters" class="mobile-filter-container">
@@ -1201,7 +1200,7 @@
                 <img width="40" height="40" id="aboutLogo" alt="Sonara Radio" class="w-10 h-10 object-contain" style="flex-shrink:0">
                 <div>
                     <h3 id="infoTitle" class="font-bold text-lg text-white">О приложении</h3>
-                    <p class="text-xs text-gray-400">Sonara Radio v3.1.0</p>
+                    <p class="text-xs text-gray-400">Sonara Radio v3.1.1</p>
                 </div>
             </div>
             <p class="text-sm text-gray-300 leading-relaxed mb-4">
@@ -1224,22 +1223,26 @@
                     <span>Группы, плейлисты и статистика в «Избранном»</span>
                 </li>
                 <li class="flex items-center space-x-2">
-                    <i aria-hidden="true" class="fa-solid fa-check text-neon-emerald"></i>
-                    <span>Светлая и тёмная темы интерфейса</span>
+                    <label class="system-theme"><input type="checkbox" id="systemThemeToggle" onchange="applyTheme(this.checked ? 'system' : document.documentElement.dataset.theme, true)">Тема как в системе</label>
                 </li>
             </ul>
             <!-- Backup / Favorites Management -->
             <div class="mb-6 pt-4 border-t border-gray-800">
-                <h4 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Резервная копия избранного</h4>
+                <h4 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Резервная копия</h4>
                 <div class="flex items-center space-x-3">
                     <button onclick="exportFavorites()" class="flex-1 py-2 bg-dark-700 hover:bg-dark-600 text-gray-200 hover:text-white rounded-xl text-xs font-medium transition-all border border-gray-700 flex items-center justify-center space-x-2">
                         <i aria-hidden="true" class="fa-solid fa-file-arrow-down text-neon-cyan"></i>
-                        <span>Экспорт JSON</span>
+                        <span>Избранное</span>
                     </button>
+                    <button onclick="exportFull()" class="flex-1 py-2 bg-dark-700 hover:bg-dark-600 text-gray-200 hover:text-white rounded-xl text-xs font-medium transition-all border border-gray-700 flex items-center justify-center space-x-2">
+                        <span>Полная копия</span>
+                    </button>
+                </div>
+                <div class="flex mt-2">
                     <label class="import-backup flex-1 py-2 bg-dark-700 hover:bg-dark-600 text-gray-200 hover:text-white rounded-xl text-xs font-medium transition-all border border-gray-700 flex items-center justify-center space-x-2 cursor-pointer">
                         <i aria-hidden="true" class="fa-solid fa-file-arrow-up text-neon-emerald"></i>
                         <span>Импорт JSON</span>
-                        <input type="file" id="importFile" aria-label="Импорт избранного" name="importFile" accept=".json" onchange="importFavorites(event)" class="sr-only">
+                        <input type="file" id="importFile" aria-label="Импорт копии JSON" name="importFile" accept=".json" onchange="importFavorites(event)" class="sr-only">
                     </label>
                 </div>
                 </div>
@@ -1273,6 +1276,7 @@
             if (themeMode === 'system') theme = systemTheme?.matches ? 'light' : 'dark';
             const next = theme === 'light' ? 'light' : 'dark';
             document.documentElement.dataset.theme = next;
+            document.getElementById('systemThemeToggle').checked = themeMode === 'system';
             const toggle = document.getElementById('themeToggle');
             const icon = document.getElementById('themeToggleIcon');
             const label = next === 'light' ? 'Включить тёмную тему' : 'Включить светлую тему';
@@ -2339,51 +2343,11 @@
             if (plannedNextStation) cancelNextStationCountdown();
             return true;
         }
-        function showSettings() {
-            const body = libraryDialog('Настройки', `
-                <div class="preferences">
-                    <label>Тема<select id="prefTheme"><option value="system">Системная</option><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label>
-                    <label>Повторы на адрес<select id="prefRetries">${[0,1,2,3,4].map(n => '<option value="'+n+'">'+n+'</option>').join('')}</select></label>
-                    <label>Автопереход при ошибке<select id="prefNext">${[0,5,10,15,30].map(n => '<option value="'+n+'">'+(n ? n+' с' : 'Выкл')+'</option>').join('')}</select></label>
-                    <label>Вперемешку без повторов<input id="prefShuffle" type="checkbox"></label>
-                    <label>Продолжить эфир при открытии<input id="prefResume" type="checkbox"></label>
-                    <small>Если радио играло при закрытии. Браузер может запросить ручной запуск.</small>
-                    <button id="savePrefs">Сохранить настройки</button>
-                    <h3>Локальные данные</h3>
-                    <div class="tool-row"><button onclick="clearCatalog()">Очистить кэш каталога</button><button id="clearRecent">Стереть запросы</button></div>
-                    <h3>Полная копия</h3>
-                    <small>Настройки, станции с адресами, группы, история, любимые треки и статистика. Храните файл в надёжном месте.</small>
-                    <div class="tool-row"><button onclick="exportFull()">Скачать JSON</button><button id="chooseBackup">Восстановить</button></div>
-                    <input type="file" id="fullBackup" accept=".json" hidden>
-                </div>`);
-            byId('prefTheme').value = themeMode;
-            byId('prefRetries').value = preferences.retries;
-            byId('prefNext').value = preferences.advance;
-            byId('prefShuffle').checked = preferences.shuffle;
-            byId('prefResume').checked = preferences.resume;
-            byId('savePrefs').onclick = () => {
-                if (applySettings({ retries: Number(byId('prefRetries').value), advance: Number(byId('prefNext').value),
-                    shuffle: byId('prefShuffle').checked, resume: byId('prefResume').checked }, byId('prefTheme').value)) {
-                    byId('libraryDialog').close();
-                    showToast('Настройки сохранены');
-                }
-            };
-            byId('clearRecent').onclick = () => {
-                if (!saveLibrary({ sonara_queries: [] })) return;
-                recentQueries = [];
-                renderRecentQueries();
-                showToast('Запросы удалены');
-            };
-            byId('chooseBackup').onclick = () => byId('fullBackup').click();
-            byId('fullBackup').onchange = async event => {
-                const file = event.target.files[0];
-                event.target.value = '';
-                if (!file) return;
-                try {
-                    if (file.size > 32 * 1024 * 1024) throw Error();
-                    restoreFull(JSON.parse(await file.text()));
-                } catch { showToast('Нужна полная копия Sonara в формате JSON до 32 МБ'); }
-            };
+        function clearRecentQueries() {
+            if (!saveLibrary({ sonara_queries: [] })) return;
+            recentQueries = [];
+            renderRecentQueries();
+            showToast('Запросы удалены');
         }
         async function clearCatalog() {
             if (!confirm('Очистить кэш каталога? Избранное и свои станции сохранятся.')) return;
@@ -2395,6 +2359,7 @@
             snapshotHost = '';
             staticRankingsUpdatedAt = null;
             catalogRetryAfter = 0;
+            renderDiagnostics();
             showToast('Кэш очищен. При следующем запросе база загрузится заново');
         }
         function fullBackup() {
@@ -2459,7 +2424,7 @@
             const source = { api: 'Radio Browser API', static: 'Резервный каталог', cache: 'Локальный кэш',
                 favorites: 'Избранное', local: 'Встроенная подборка' };
             return {
-                'Версия': '3.1.0', 'Источник списка': loadingCatalog ? 'Загрузка' : source[catalogSource],
+                'Версия': '3.1.1', 'Источник списка': loadingCatalog ? 'Загрузка' : source[catalogSource],
                 'Станций в списке': stations.length, 'Станций в базе': cachedCatalog?.stations.length || 0,
                 'Источник базы': snapshotHost || cachedCatalog?.host || '—',
                 'Дата базы': cachedCatalog?.updatedAt ? new Date(cachedCatalog.updatedAt).toLocaleString('ru-RU') : '—',
@@ -2474,6 +2439,7 @@
         function showDiagnostics() {
             const body = libraryDialog('Диагностика', '<dl id="diagnosticData"></dl><div class="tool-row">' +
                 '<button onclick="checkMirrors()">Проверить зеркала</button><button onclick="refreshCatalogNow()">Обновить базу</button>' +
+                '<button onclick="clearCatalog()">Очистить кэш каталога</button><button onclick="clearRecentQueries()">Стереть запросы</button>' +
                 '<button id="reportButton">Скачать отчёт</button></div><small>В отчёте нет названий станций и адресов потоков.</small>');
             body.dataset.view = 'diagnostics';
             byId('reportButton').onclick = () => downloadData('sonara-diagnostics.json', diagnostics());
@@ -3733,7 +3699,24 @@
         // MediaSession API & Next/Prev Station Controls
         function showQueue() {
             const body = libraryDialog('Очередь · ' + queue.length, '<div class="tool-row"><button id="shuffleQueue" aria-pressed="' +
-                preferences.shuffle + '">Вперемешку</button><button onclick="showSettings()">Настройки</button></div>');
+                preferences.shuffle + '">Вперемешку</button></div>' + `
+                <details class="queue-options"><summary>Воспроизведение</summary>
+                <div class="preferences">
+                    <label>Повторы на адрес<select id="prefRetries">${[0,1,2,3,4].map(n => '<option value="'+n+'">'+n+'</option>').join('')}</select></label>
+                    <label>Автопереход при ошибке<select id="prefNext">${[0,5,10,15,30].map(n => '<option value="'+n+'">'+(n ? n+' с' : 'Выкл')+'</option>').join('')}</select></label>
+                    <label>Продолжить эфир при открытии<input id="prefResume" type="checkbox"></label>
+                    <small>Если радио играло при закрытии. Браузер может запросить ручной запуск.</small>
+                </div></details>`);
+            const retries = byId('prefRetries'), advance = byId('prefNext'), resume = byId('prefResume');
+            function syncPlayback() {
+                retries.value = preferences.retries;
+                advance.value = preferences.advance;
+                resume.checked = preferences.resume;
+            }
+            syncPlayback();
+            retries.onchange = advance.onchange = resume.onchange = () => {
+                if (!applySettings({ ...preferences, retries: Number(retries.value), advance: Number(advance.value), resume: resume.checked })) syncPlayback();
+            };
             document.getElementById('shuffleQueue').onclick = () => {
                 if (applySettings({ ...preferences, shuffle: !preferences.shuffle })) showQueue();
             };
@@ -4057,10 +4040,16 @@
         function importFavorites(event) {
             const file = event.target.files[0];
             if (!file) return;
+            if (file.size > 32 * 1024 * 1024) {
+                event.target.value = '';
+                return showToast('Максимальный размер копии — 32 МБ');
+            }
             const reader = new FileReader();
             reader.onload = function(e) {
                 try {
-                    const imported = SonaraCore.parseBackup(e.target.result);
+                    const data = JSON.parse(e.target.result);
+                    if (data?.format === 'sonara-full-1') return restoreFull(data);
+                    const imported = SonaraCore.parseBackup(data);
                     const byUrl = new Map();
                     for (const station of [...customStations, ...savedFavorites]) {
                         for (const url of stationUrls(station)) byUrl.set(url, station.stationuuid);

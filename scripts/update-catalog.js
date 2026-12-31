@@ -6,11 +6,11 @@ const zlib = require('node:zlib');
 const SOURCE = 'https://backups.radio-browser.info/radiobrowser_stations_latest.json.gz';
 const TARGET = path.join(__dirname, '..', 'data', 'stations.json');
 const RANKINGS_TARGET = path.join(__dirname, '..', 'data', 'rankings.json');
-const API_MIRRORS = ['de1', 'nl1', 'at1'].map(host => `https://${host}.api.radio-browser.info/json`);
+const API_MIRRORS = ['de1', 'fi1', 'at1'].map(host => `https://${host}.api.radio-browser.info/json`);
 
 function download(url, timeout = 120000) {
     return new Promise((resolve, reject) => {
-        const request = https.get(url, { headers: { 'User-Agent': 'SonaraRadio-Catalog/3.1.0' } }, response => {
+        const request = https.get(url, { headers: { 'User-Agent': 'SonaraRadio-Catalog/3.1.1' } }, response => {
             if (response.statusCode !== 200) {
                 response.resume();
                 reject(new Error(`Catalog download failed: HTTP ${response.statusCode}`));

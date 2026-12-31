@@ -1204,7 +1204,6 @@ html[data-theme="light"] #sleepMenu .text-red-400 { color: #952233; }
 #radioTools { display: grid; padding-top: 10px; border-top: 1px solid var(--line); }
 #radioTools button { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 0 12px; text-align: left; color: var(--muted); border-radius: var(--radius); }
 #radioTools i { width: 20px; text-align: center; }
-.fa-gear::before { content: "\f013"; }
 .fa-signal::before { content: "\f012"; }
 #radioTools button:hover, .tool-row button:hover, .queue-item:hover { color: var(--ink); background: var(--raised); }
 #libraryDialog, #customModal, #streamUrlsModal { color: var(--ink); }
@@ -1222,9 +1221,10 @@ html[data-theme="light"] #sleepMenu .text-red-400 { color: #952233; }
 .station-editor output:empty { display: none; }
 .preferences label { display: flex; gap: 8px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
 .preferences select { flex-shrink: 0; }
-.preferences input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
-.preferences h3 { margin-top: 10px; font-weight: 650; }
-#libraryBody #savePrefs, #customModal #customSave, #streamUrlsModal button[onclick="saveStreamUrls()"] { background: var(--accent); color: var(--ground); font-weight: 650; min-height: 44px; }
+.system-theme input, .preferences input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+.queue-options summary { cursor: pointer; color: var(--muted); line-height: 44px; }
+.system-theme { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+#customModal #customSave, #streamUrlsModal button[onclick="saveStreamUrls()"] { background: var(--accent); color: var(--ground); font-weight: 650; min-height: 44px; }
 #diagnosticData { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); margin-bottom: 12px; }
 #diagnosticData > * { padding: 8px 0; border-bottom: 1px solid var(--line); }
 #diagnosticData dt { color: var(--muted); padding-right: 10px; }
@@ -1235,6 +1235,10 @@ html[data-theme="light"] #sleepMenu .text-red-400 { color: #952233; }
   #catalogToolbar #bitrateSelect { width: 172px; }
 }
 @media (max-width: 1023px) {
+  #appSidebar nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #appSidebar nav button { min-height: 44px; padding: 0 5px; font-size: 13px; gap: 5px; }
+  #appSidebar nav button > span { margin-left: 0; }
+  #appSidebar nav button:not([id]) { grid-column: 1 / -1; margin-top: 2px; }
   #radioTools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #radioTools button { padding: 0 5px; font-size: 13px; gap: 5px; }
   .station-editor input, #customModal input, dialog textarea, .preferences select { font-size: 16px; }
