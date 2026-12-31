@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const CACHE_PREFIX = 'sonara-radio:' + scope + ':';
-const CACHE_NAME = CACHE_PREFIX + 'v3.0.1';
+const CACHE_NAME = CACHE_PREFIX + 'v3.1.0';
 const indexURL = new URL('index.html', scope).href;
 const shellURLs = new Set([
     indexURL,

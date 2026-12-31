@@ -369,8 +369,9 @@
                 <span class="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none text-gray-400">
                     <i aria-hidden="true" class="fa-solid fa-magnifying-glass"></i>
                 </span>
-                <input type="text" id="searchInput" aria-label="Поиск станций и тегов" name="searchInput" placeholder="Найти станцию или жанр"
+                <input type="text" id="searchInput" list="recentQueries" maxlength="128" autocomplete="off" aria-label="Поиск станций и тегов" name="searchInput" placeholder="Найти станцию или жанр"
                     class="w-full pl-11 pr-10 py-2.5 bg-dark-700/80 border border-gray-700/50 rounded-xl text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:border-neon-cyan focus:ring-1 focus:ring-neon-cyan transition-all shadow-inner">
+                <datalist id="recentQueries"></datalist>
                 <button id="clearSearch" aria-label="Очистить поиск" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 hover:text-white hidden">
                     <i aria-hidden="true" class="fa-solid fa-circle-xmark"></i>
                 </button>
@@ -435,7 +436,14 @@
                 </nav>
             </div>
 
-            <div id="mobileFilters" class="mobile-filter-container">
+            <div id="radioTools" class="tool-list">
+            <button onclick="showCustomStations()"><i class="fa-solid fa-radio" aria-hidden="true"></i>Мои станции</button>
+            <button onclick="showQueue()"><i class="fa-solid fa-list-ul" aria-hidden="true"></i>Очередь</button>
+            <button onclick="showTracks()"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>История треков</button>
+            <button onclick="showSettings()"><i class="fa-solid fa-gear" aria-hidden="true"></i>Настройки</button>
+            <button onclick="showDiagnostics()"><i class="fa-solid fa-signal" aria-hidden="true"></i>Диагностика</button>
+        </div>
+        <div id="mobileFilters" class="mobile-filter-container">
                 <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 px-2">Фильтры и сортировка</h3>
                 <div id="mobileFilterSlot"></div>
             </div>
@@ -905,6 +913,13 @@
                         <option value="Canada">Канада</option>
                         <option value="Ukraine">Украина</option>
                     </select>
+                    <select id="genreFilter" aria-label="Жанр" onchange="changeGenre(this.value)">
+                        <option value="">Все жанры</option>
+                        <option>Pop</option><option>Rock</option><option>Jazz</option><option>Electronic</option>
+                        <option>Ambient</option><option>Classical</option><option>Metal</option><option>News</option>
+                        <option>Dance</option><option>Chillout</option><option>House</option><option>Hip Hop</option>
+                        <option>Blues</option><option>Country</option><option>Folk</option><option>Talk</option>
+                    </select>
                     <select id="bitrateSelect" aria-label="Битрейт" name="bitrateSelect" onchange="filterByBitrate(this.value)" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-dark-700/80 border border-gray-700 text-sm text-gray-300 focus:border-neon-cyan/50 focus:ring-1 focus:ring-neon-cyan/50 outline-none transition-all appearance-none cursor-pointer">
                         <option value="0">Любой битрейт</option>
                         <option value="96">От 96 kbps</option>
@@ -1148,7 +1163,16 @@
             <input type="url" autocomplete="off" spellcheck="false" id="customUrl" aria-label="Основной адрес" name="customUrl" placeholder="Прямая ссылка (http://.../.m3u8)" class="w-full mb-4 px-4 py-2 bg-dark-800 border border-gray-700 rounded-xl text-white outline-none focus:border-neon-cyan">
             <label for="customBackupUrls" class="block text-xs text-gray-400 mb-2">Запасные адреса — до пяти, по одному на строку</label>
             <textarea id="customBackupUrls" aria-label="Запасные адреса" name="customBackupUrls" rows="2" placeholder="https://..." class="w-full mb-4 px-4 py-2 bg-dark-800 border border-gray-700 rounded-xl text-white outline-none focus:border-neon-cyan"></textarea>
-            <button onclick="saveCustomStation()" class="w-full py-2.5 bg-neon-pink hover:bg-pink-600 text-white rounded-xl font-medium transition-colors">Сохранить</button>
+            <div class="station-editor">
+                <button onclick="probeUrls('custom')">Проверить адреса</button>
+                <output id="customProbe" aria-live="polite"></output>
+                <label>Страна<input id="customCountry" maxlength="128" placeholder="Например, Россия"></label>
+                <label>Жанры через запятую<input id="customTags" maxlength="512" placeholder="Jazz, Blues"></label>
+                <label>Логотип по ссылке<input id="customLogo" type="url" placeholder="https://…"></label>
+                <label>Или с устройства<input id="customImage" type="file" accept="image/png,image/jpeg,image/webp" onchange="readLogo(this)"></label>
+                <div class="tool-row"><img id="customPreview" width="48" height="48" alt="Логотип" hidden><button onclick="clearLogo()">Убрать логотип</button></div>
+            </div>
+            <button id="customSave" onclick="saveCustomStation()" class="w-full py-2.5 bg-neon-pink hover:bg-pink-600 text-white rounded-xl font-medium transition-colors">Сохранить</button>
         </div>
     </dialog>
 
@@ -1159,6 +1183,11 @@
             <label for="streamUrlsInput" class="block text-xs text-gray-400 mb-3">До шести адресов, по одному на строку. Первый — основной, остальные — запасные. Ссылки сохраняются в этом браузере.</label>
             <textarea autofocus id="streamUrlsInput" aria-label="Адреса потоков" name="streamUrlsInput" rows="6" class="w-full mb-4 px-4 py-2 bg-dark-800 border border-gray-700 rounded-xl text-white outline-none focus:border-neon-cyan"></textarea>
             <button type="button" onclick="copyEditedStreamUrl()" class="w-full py-2 mb-2 rounded-xl bg-dark-700 text-gray-200">Копировать первый адрес</button>
+            <div class="station-editor">
+                <button onclick="probeUrls('stream')">Проверить адреса</button>
+                <output id="streamProbe" aria-live="polite"></output>
+                <button id="editOwn" onclick="editOwnStation()">Изменить станцию</button>
+            </div>
             <button onclick="saveStreamUrls()" class="w-full py-2 mb-2 rounded-xl bg-neon-cyan text-dark-900">Сохранить</button>
             <button onclick="closeStreamUrlsModal()" class="w-full py-2 rounded-xl bg-dark-700 text-gray-200">Отмена</button>
         </div>
@@ -1172,7 +1201,7 @@
                 <img width="40" height="40" id="aboutLogo" alt="Sonara Radio" class="w-10 h-10 object-contain" style="flex-shrink:0">
                 <div>
                     <h3 id="infoTitle" class="font-bold text-lg text-white">О приложении</h3>
-                    <p class="text-xs text-gray-400">Sonara Radio v3.0.1</p>
+                    <p class="text-xs text-gray-400">Sonara Radio v3.1.0</p>
                 </div>
             </div>
             <p class="text-sm text-gray-300 leading-relaxed mb-4">
@@ -1236,7 +1265,12 @@
     <script>
         const { safeNumber, validateCustomStation, countryMatches } = SonaraCore;
 
+        const systemTheme = window.matchMedia?.('(prefers-color-scheme: light)');
+        let themeMode = readPreference('auraradio_theme') || 'dark';
+        systemTheme?.addEventListener?.('change', () => { if (themeMode === 'system') applyTheme('system'); });
         function applyTheme(theme, persist = false) {
+            themeMode = ['light', 'dark', 'system'].includes(theme) ? theme : 'dark';
+            if (themeMode === 'system') theme = systemTheme?.matches ? 'light' : 'dark';
             const next = theme === 'light' ? 'light' : 'dark';
             document.documentElement.dataset.theme = next;
             const toggle = document.getElementById('themeToggle');
@@ -1249,7 +1283,7 @@
             const meta = document.querySelector('meta[name="theme-color"]');
             if (meta) meta.setAttribute('content', next === 'light' ? '#f9fbfd' : '#10161e');
             if (persist) {
-                try { localStorage.setItem('auraradio_theme', next); } catch (_) { /* Keep the active theme for this tab. */ }
+                try { localStorage.setItem('auraradio_theme', themeMode); } catch (_) { /* Keep the active theme for this tab. */ }
             }
         }
 
@@ -1298,7 +1332,7 @@
         let currentBitrate = 0;
         function filterByBitrate(val) {
             currentBitrate = parseInt(val, 10);
-            if (!loadingCatalog) applyFilterAndSort();
+            refreshFilters();
         }
         
         async function populateCountriesSelect() {
@@ -1367,7 +1401,7 @@
             try {
                 for (const [key, data] of Object.entries(changes)) {
                     const old = localStorage.getItem(key);
-                    const value = JSON.stringify(data);
+                    const value = typeof data === 'string' ? data : JSON.stringify(data);
                     if (old === value) continue;
                     localStorage.setItem(key, value);
                     previous.push([key, old]);
@@ -1408,6 +1442,16 @@
         }
 
         // State Management
+        function normalizePreferences(raw) {
+            return {
+                shuffle: raw?.shuffle === true,
+                retries: [0, 1, 2, 3, 4].includes(raw?.retries) ? raw.retries : 2,
+                advance: [0, 5, 10, 15, 30].includes(raw?.advance) ? raw.advance : 10,
+                resume: raw?.resume === true
+            };
+        }
+        let preferences = normalizePreferences(storedList('sonara_settings')[0]);
+        const retryDelays = [1500, 3000, 5000, 8000].slice(0, preferences.retries);
         let stations = [];
         let currentStation = null;
         let favorites = loadStringArrayFromStorage('auraradio_favorites');
@@ -1484,7 +1528,7 @@
         let catalogPromise;
         let staticRankingsUpdatedAt = null;
         let cachedCatalog = null;
-        let catalogSource = 'local';
+        let catalogSource = 'local', cacheSaved = false;
         let catalogPreview = null;
         let catalogRetryAfter = 0;
         let catalogDB;
@@ -1500,6 +1544,7 @@
                 const stations = cleanCatalog(value.stations);
                 if (!stations) return null;
                 cachedCatalog = { ...value, stations };
+                cacheSaved = true;
                 staticRankingsUpdatedAt = value.rankingsUpdatedAt || null;
                 updateSavedFavorites(stations, false);
             }
@@ -1561,9 +1606,13 @@
                                     merged.updatedAt = previous.updatedAt;
                                 }
                                 staticRankingsUpdatedAt = merged.updatedAt;
-                                cachedCatalog = { version: 1, savedAt: Date.now(), updatedAt: Number.isFinite(Date.parse(data.updatedAt)) ? data.updatedAt : null, rankingsUpdatedAt: merged.updatedAt, stations: merged.stations };
+                                snapshotHost = new URL(url).hostname;
+                                cachedCatalog = { version: 1, host: snapshotHost, savedAt: Date.now(), updatedAt: Number.isFinite(Date.parse(data.updatedAt)) ? data.updatedAt : null, rankingsUpdatedAt: merged.updatedAt, stations: merged.stations };
                                 updateSavedFavorites(merged.stations, false);
+                                cacheSaved = false;
                                 const persisted = await catalogStore.write(cachedCatalog);
+                                cacheSaved = !!persisted;
+                                renderDiagnostics();
                                 if (!persisted && catalogDB) showToast('Каталог загружен, но браузер не смог сохранить его');
                                 if (requestId === activeRequestId && catalogSource === 'cache' && catalogPreview?.requestId === requestId) {
                                     renderCatalogPreview(catalogPreview.paths, merged.stations, requestId);
@@ -1594,7 +1643,8 @@
         // Preview local data while the live API request continues with its normal priority.
         function previewCachedCatalog(paths, requestId, isFinished) {
             catalogPreview = { paths, requestId };
-            catalogReady.then(snapshot => {
+            catalogReady.then(() => {
+                const snapshot = cachedCatalog;
                 if (!snapshot || requestId !== activeRequestId || isFinished()) return;
                 renderCatalogPreview(paths, snapshot.stations, requestId);
             });
@@ -1607,7 +1657,7 @@
             applyFilterAndSort();
         }
 
-        function queryCatalog(path, catalog) {
+        function queryCatalog(path, catalog, fullSearch = false) {
             if (path === '/countries') {
                 const counts = new Map();
                 for (const s of catalog) {
@@ -1637,7 +1687,7 @@
                 const params = new URL(path, 'https://catalog.local').searchParams;
                 const name = (params.get('name') || '').toLowerCase();
                 const tag = (params.get('tag') || '').toLowerCase();
-                const limit = Number(params.get('limit')) || 100;
+                const limit = fullSearch ? catalog.length : Number(params.get('limit')) || 100;
                 if (params.get('order') === 'random') {
                     const pool = [...catalog];
                     for (let i = 0; i < Math.min(limit, pool.length); i++) {
@@ -1659,12 +1709,12 @@
         // Try the live API first, then the daily GitHub snapshot, then built-in stations.
         const API_MIRRORS = [
             'https://de1.api.radio-browser.info/json',
-            'https://nl1.api.radio-browser.info/json',
+            'https://fi1.api.radio-browser.info/json',
             'https://at1.api.radio-browser.info/json'
         ];
         let preferredApiMirror = API_MIRRORS[0];
         let apiUnavailableUntil = 0;
-        async function fetchApi(path) {
+        async function fetchApi(path, page) {
             if (path.startsWith('/url/')) return fetch(`${API_MIRRORS[0]}${path}`, { signal: AbortSignal.timeout(2500) }).then(r => r.json());
             const requestId = path.startsWith('/stations/byuuid/') || path === '/countries' ? null : activeRequestId;
             if (Date.now() >= apiUnavailableUntil) {
@@ -1677,6 +1727,7 @@
                         if (!Array.isArray(data)) throw new Error("Unexpected catalog response");
                         const records = path.startsWith("/stations/") ? SonaraCore.normalizeSavedStations(data) : data;
                         if (!records.length && (data.length || path.startsWith('/stations/top') || path.includes('order=random'))) throw new Error('No usable records');
+                        if (page) page.count = data.length;
                         preferredApiMirror = baseUrl;
                         apiUnavailableUntil = 0;
                         if (path.startsWith('/stations/')) updateSavedFavorites(records);
@@ -1694,7 +1745,7 @@
             try {
                 await catalogReady;
                 const source = cachedCatalog ? 'cache' : 'static';
-                const data = queryCatalog(path, await loadStaticCatalog());
+                const data = queryCatalog(path, await loadStaticCatalog(), page);
                 setCatalogSourceStatus(source, requestId);
                 return data;
             }
@@ -1702,7 +1753,7 @@
             setCatalogSourceStatus('local', requestId);
             const localStations = new Map(BUILTIN_STATIONS.map(station => [station.stationuuid, station]));
             for (const station of Object.values(loadCachedStations())) localStations.set(station.stationuuid, station);
-            return queryCatalog(path, [...localStations.values()]);
+            return queryCatalog(path, [...localStations.values()], page);
         }
 
         // DOM Elements
@@ -1737,7 +1788,7 @@
         // Initialize App
         window.addEventListener('DOMContentLoaded', () => {
             if (typeof window.matchMedia === 'function') initializeResponsiveControls();
-            applyTheme(document.documentElement.dataset.theme);
+            applyTheme(themeMode);
             updateFavCountBadge();
             loadStations('explore');
             populateCountriesSelect();
@@ -1746,13 +1797,17 @@
             const volume = Number(savedVolume ?? 0.8);
             updateVolume(savedVolume?.trim() !== "" && Number.isFinite(volume) && volume >= 0 && volume <= 1 ? volume : 0.8);
 
+            function readyToPlay() {
+                playerStatusText.textContent = 'Готово к воспроизведению';
+                if (preferences.resume && readPreference('sonara_resume') === '1') retryCurrentStation();
+            }
             const savedStationId = readPreference("auraradio_last_station");
             const savedSource = SonaraCore.lastStationSource(savedStationId, customStations);
             if (savedSource.kind === 'custom') {
                 currentStation = savedSource.station;
                 updatePlayerInfo(currentStation);
                 updateMediaSession(currentStation);
-                playerStatusText.textContent = 'Готово к воспроизведению';
+                readyToPlay();
             } else if (savedSource.kind === 'catalog') {
                 const cached = loadCachedStations();
                 const saved = savedFavorites.find(s => s.stationuuid === savedSource.id) ||
@@ -1761,7 +1816,7 @@
                     currentStation = saved;
                     updatePlayerInfo(saved);
                     updateMediaSession(saved);
-                    playerStatusText.textContent = 'Готово к воспроизведению';
+                    readyToPlay();
                 }
                 fetchApi(`/stations/byuuid/${encodeURIComponent(savedSource.id)}`)
                     .then(data => {
@@ -1772,18 +1827,26 @@
                             cacheStation(currentStation);
                             updatePlayerInfo(currentStation);
                             updateMediaSession(currentStation);
-                            playerStatusText.textContent = 'Готово к воспроизведению';
+                            readyToPlay();
                         }
                     })
                     .catch(err => console.log('Could not restore last station:', err));
             }
 
+            renderRecentQueries();
             searchInput.addEventListener("input", (event) => {
                 const query = event.target.value.trim();
                 clearTimeout(searchTimeout);
                 searchTimeout = null;
+                if (currentTab === 'favorites') {
+                    clearSearchBtn.classList[query ? 'remove' : 'add']('hidden');
+                    displayedCount = 40;
+                    applyFilterAndSort();
+                    if (query) searchTimeout = setTimeout(() => rememberQuery(query), 400);
+                    return;
+                }
                 if (!query) {
-                    switchTab("explore");
+                    resetQuery();
                     return;
                 }
                 clearSearchBtn.classList.remove("hidden");
@@ -1791,7 +1854,7 @@
                 searchTimeout = setTimeout(() => searchStations(query), 400);
             });
 
-            clearSearchBtn.addEventListener("click", () => switchTab("explore"));
+            clearSearchBtn.addEventListener("click", resetQuery);
 
             volumeSlider.addEventListener("input", (event) => updateVolume(Number(event.target.value), true));
 
@@ -1911,6 +1974,7 @@
             updateLibraryTools();
             if (document.getElementById('appSidebar').classList.contains('mobile-open')) setMobileMenu(false);
             currentTag = '';
+            document.getElementById('genreFilter').value = '';
             searchInput.value = '';
             clearSearchBtn.classList.add('hidden');
 
@@ -1946,9 +2010,8 @@
         function filterByCountry(country) {
             currentCountry = country;
             displayedCount = 40;
-            if (!loadingCatalog) applyFilterAndSort();
+            refreshFilters();
         }
-
         function sortStations(sortBy) {
             currentSort = sortBy;
             if (!loadingCatalog) applyFilterAndSort();
@@ -1960,6 +2023,9 @@
                 const byId = new Map(filtered.map(s => [s.stationuuid, s]));
                 filtered = groupIds().map(id => byId.get(id)).filter(Boolean);
             }
+            const query = currentTab === 'favorites' ? searchInput.value.trim().toLowerCase() : '';
+            if (query) filtered = filtered.filter(s => matchesText(s, query));
+            if (currentTag) filtered = filtered.filter(s => (s.tags || '').toLowerCase().includes(currentTag.toLowerCase()));
             if (currentCountry) {
                 filtered = filtered.filter(s => countryMatches(s, currentCountry));
             }
@@ -1981,7 +2047,8 @@
         }
         function applyFilterAndSort() {
             const bitrate = document.getElementById('bitrateSelect');
-            const available = allLoadedStations.some(s => s.bitrate > 0);
+            const available = allLoadedStations.some(s => s.bitrate > 0) ||
+                (currentTab === 'search' && (catalogSource === 'api' || cachedCatalog?.stations.some(s => s.bitrate > 0)));
             bitrate.disabled = !available;
             bitrate.value = available ? String(currentBitrate) : '0';
             if (!available && currentSort === 'bitrate') {
@@ -2058,85 +2125,120 @@
             }
         }
 
-        // Search Stations
-        async function searchStations(query) {
-            const reqId = ++activeRequestId;
-            showLoading(true);
-            currentTab = 'search';
-            updateLibraryTools();
-            currentCountry = '';
-            const countrySelect = document.getElementById('countrySelect');
-            if (countrySelect) countrySelect.value = '';
-            displayedCount = 40;
-
-            setSectionTitle('fa-solid fa-magnifying-glass text-neon-cyan', 'Результаты поиска: "' + query + '"');
-            sectionSubtitle.textContent = 'Поиск по названию и тегам в каталоге';
-            let finished = false;
-            previewCachedCatalog([`/stations/search?name=${encodeURIComponent(query)}&limit=60`, `/stations/search?tag=${encodeURIComponent(query)}&limit=40`], reqId, () => finished);
-
-            try {
-                const encoded = encodeURIComponent(query);
-                const [byName, byTag] = await Promise.all([
-                    fetchApi(`/stations/search?name=${encoded}&limit=60`).catch(() => []),
-                    fetchApi(`/stations/search?tag=${encoded}&limit=40`).catch(() => [])
-                ]);
-                finished = true;
-
-                if (reqId !== activeRequestId || currentTab !== 'search') return;
-
-                const seen = new Set();
-                const combined = [];
-                for (const s of [...byName, ...byTag]) {
-                    if (s && s.stationuuid && s.url_resolved && s.name && !seen.has(s.stationuuid)) {
-                        seen.add(s.stationuuid);
-                        combined.push(s);
-                    }
-                }
-
-                allLoadedStations = combined;
-                applyFilterAndSort();
-            } catch (err) {
-                finished = true;
-                if (reqId !== activeRequestId || currentTab !== 'search') return;
-                console.error('Search failed:', err);
-                showError();
+        let recentQueries = loadStringArrayFromStorage('sonara_queries').slice(0, 10);
+        function renderRecentQueries() {
+            const list = document.getElementById('recentQueries');
+            list.replaceChildren();
+            for (const text of recentQueries) {
+                const option = document.createElement('option');
+                option.value = text;
+                list.append(option);
             }
         }
-
-        // Filter by Tag
-        async function filterByTag(tag) {
+        function rememberQuery(text) {
+            if (!text) return;
+            recentQueries = [text, ...recentQueries.filter(q => q.toLowerCase() !== text.toLowerCase())].slice(0, 10);
+            savePreference('sonara_queries', JSON.stringify(recentQueries));
+            renderRecentQueries();
+        }
+        function resetQuery() {
             clearTimeout(searchTimeout);
-            searchTimeout = null;
-            const reqId = ++activeRequestId;
-            currentTag = tag;
-            currentTab = 'tag';
-            updateLibraryTools();
-            currentCountry = '';
-            const countrySelect = document.getElementById('countrySelect');
-            if (countrySelect) countrySelect.value = '';
-            displayedCount = 40;
-
             searchInput.value = '';
             clearSearchBtn.classList.add('hidden');
-            showLoading(true);
-
-            setSectionTitle('fa-solid fa-tag text-neon-pink', 'Тег: #' + tag);
-            sectionSubtitle.textContent = `Радиостанции в жанре ${tag}`;
-            let finished = false;
-            previewCachedCatalog([`/stations/bytag/${encodeURIComponent(tag)}?limit=80`], reqId, () => finished);
-
-            try {
-                const data = await fetchApi(`/stations/bytag/${encodeURIComponent(tag)}?limit=80`);
-                finished = true;
-                if (reqId !== activeRequestId || currentTab !== 'tag') return;
-                allLoadedStations = data.filter(s => s.url_resolved && s.name);
+            if (currentTab === 'favorites') applyFilterAndSort();
+            else if (currentCountry || currentTag || currentBitrate) searchStations('');
+            else switchTab('explore');
+        }
+        function changeGenre(value) {
+            currentTag = value;
+            refreshFilters();
+        }
+        function refreshFilters() {
+            displayedCount = 40;
+            if (['explore', 'search', 'tag'].includes(currentTab)) {
+                clearTimeout(searchTimeout);
+                if (!loadingCatalog) applyFilterAndSort();
+                searchStations(searchInput.value.trim(), true);
+            } else if (!loadingCatalog) applyFilterAndSort();
+        }
+        function matchesText(station, query) {
+            return station.name.toLowerCase().includes(query) || (station.tags || '').toLowerCase().includes(query);
+        }
+        async function searchStations(query, retain = false) {
+            const reqId = ++activeRequestId;
+            currentTab = 'search';
+            updateLibraryTools();
+            rememberQuery(query);
+            displayedCount = 40;
+            if (!retain) showLoading(true);
+            setSectionTitle('fa-solid fa-magnifying-glass text-neon-cyan', query ? 'Поиск: ' + query : 'Каталог');
+            sectionSubtitle.textContent = 'Поиск по названию и жанру';
+            const filters = (currentCountry ? '&countrycode=' + encodeURIComponent(currentCountry) : '') +
+                (currentBitrate ? '&bitrateMin=' + currentBitrate : '');
+            if (!query && !currentTag && !currentCountry && !currentBitrate && cachedCatalog) {
+                allLoadedStations = cachedCatalog.stations;
+                setCatalogSourceStatus('cache', reqId);
                 applyFilterAndSort();
-            } catch (err) {
-                finished = true;
-                if (reqId !== activeRequestId || currentTab !== 'tag') return;
-                console.error('Filter by tag failed:', err);
-                showError();
+                return;
             }
+            const terms = query ? ['name=' + encodeURIComponent(query), 'tag=' + encodeURIComponent(query)]
+                : ['tag=' + encodeURIComponent(currentTag)];
+            const found = new Map();
+            const text = query.toLowerCase();
+            const useSnapshot = () => {
+                if (!cachedCatalog || reqId !== activeRequestId) return;
+                allLoadedStations = cachedCatalog.stations.filter(s => !text || matchesText(s, text));
+                setCatalogSourceStatus('cache', reqId);
+                applyFilterAndSort();
+            };
+            if (cachedCatalog) useSnapshot();
+            else catalogReady.then(() => { if (!found.size) useSnapshot(); });
+            function merge(rows) {
+                for (const station of rows) {
+                    if ((!text || matchesText(station, text)) && !found.has(station.stationuuid)) found.set(station.stationuuid, station);
+                }
+            }
+            // Fetch live results in pages. A local snapshot already contains all rows.
+            async function collect(term) {
+                let previous;
+                for (let offset = 0; reqId === activeRequestId; offset += 500) {
+                    const page = {};
+                    const rows = await fetchApi('/stations/search?' + term + filters + '&limit=500&offset=' + offset, page);
+                    if (reqId !== activeRequestId) return;
+                    merge(rows);
+                    if (!page.count || page.count < 500 || previous === rows[0]?.stationuuid) break;
+                    if (cachedCatalog && !text && !currentTag && !currentCountry) break;
+                    if (offset === 0 || offset % 2500 === 0) {
+                        allLoadedStations = [...found.values()];
+                        if (cachedCatalog) {
+                            for (const station of cachedCatalog.stations) {
+                                if (!found.has(station.stationuuid) && (!text || matchesText(station, text))) allLoadedStations.push(station);
+                            }
+                        }
+                        applyFilterAndSort();
+                    }
+                    previous = rows[0]?.stationuuid;
+                }
+            }
+            try {
+                await Promise.all(terms.map(collect));
+                if (reqId !== activeRequestId) return;
+                if (cachedCatalog) {
+                    merge(cachedCatalog.stations);
+                    if (catalogSource === 'api') document.getElementById('catalogSourceStatus').textContent = 'Radio Browser API и локальный каталог';
+                }
+                allLoadedStations = [...found.values()];
+                applyFilterAndSort();
+            } catch {
+                if (reqId === activeRequestId) showError();
+            }
+        }
+        function filterByTag(tag) {
+            clearTimeout(searchTimeout);
+            const select = document.getElementById('genreFilter');
+            select.value = Array.from(select.options || []).find(o => o.value.toLowerCase() === tag.toLowerCase())?.value || tag;
+            currentTag = tag;
+            return searchStations(searchInput.value.trim());
         }
 
         // Load Favorites
@@ -2198,6 +2300,7 @@
                 if (view === currentTab) button.setAttribute('aria-current', 'page');
                 else button.removeAttribute('aria-current');
             }
+            searchInput.placeholder = currentTab === 'favorites' ? 'Найти в избранном' : 'Найти станцию или жанр';
             const visible = currentTab === 'favorites';
             document.getElementById('favoriteTools').hidden = !visible;
             document.getElementById('manualOrder').hidden = !visible;
@@ -2225,11 +2328,200 @@
             updateLibraryTools();
             applyFilterAndSort();
         }
+        function applySettings(raw, theme = themeMode, persist = true) {
+            const next = normalizePreferences(raw);
+            if (persist && !saveLibrary({ sonara_settings: [next], auraradio_theme: theme })) return false;
+            const reorder = preferences.shuffle !== next.shuffle;
+            preferences = next;
+            retryDelays.splice(0, retryDelays.length, ...[1500, 3000, 5000, 8000].slice(0, next.retries));
+            applyTheme(theme);
+            if (reorder && queueSource.length && currentStation) buildQueue(queueSource, currentStation);
+            if (plannedNextStation) cancelNextStationCountdown();
+            return true;
+        }
+        function showSettings() {
+            const body = libraryDialog('Настройки', `
+                <div class="preferences">
+                    <label>Тема<select id="prefTheme"><option value="system">Системная</option><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label>
+                    <label>Повторы на адрес<select id="prefRetries">${[0,1,2,3,4].map(n => '<option value="'+n+'">'+n+'</option>').join('')}</select></label>
+                    <label>Автопереход при ошибке<select id="prefNext">${[0,5,10,15,30].map(n => '<option value="'+n+'">'+(n ? n+' с' : 'Выкл')+'</option>').join('')}</select></label>
+                    <label>Вперемешку без повторов<input id="prefShuffle" type="checkbox"></label>
+                    <label>Продолжить эфир при открытии<input id="prefResume" type="checkbox"></label>
+                    <small>Если радио играло при закрытии. Браузер может запросить ручной запуск.</small>
+                    <button id="savePrefs">Сохранить настройки</button>
+                    <h3>Локальные данные</h3>
+                    <div class="tool-row"><button onclick="clearCatalog()">Очистить кэш каталога</button><button id="clearRecent">Стереть запросы</button></div>
+                    <h3>Полная копия</h3>
+                    <small>Настройки, станции с адресами, группы, история, любимые треки и статистика. Храните файл в надёжном месте.</small>
+                    <div class="tool-row"><button onclick="exportFull()">Скачать JSON</button><button id="chooseBackup">Восстановить</button></div>
+                    <input type="file" id="fullBackup" accept=".json" hidden>
+                </div>`);
+            byId('prefTheme').value = themeMode;
+            byId('prefRetries').value = preferences.retries;
+            byId('prefNext').value = preferences.advance;
+            byId('prefShuffle').checked = preferences.shuffle;
+            byId('prefResume').checked = preferences.resume;
+            byId('savePrefs').onclick = () => {
+                if (applySettings({ retries: Number(byId('prefRetries').value), advance: Number(byId('prefNext').value),
+                    shuffle: byId('prefShuffle').checked, resume: byId('prefResume').checked }, byId('prefTheme').value)) {
+                    byId('libraryDialog').close();
+                    showToast('Настройки сохранены');
+                }
+            };
+            byId('clearRecent').onclick = () => {
+                if (!saveLibrary({ sonara_queries: [] })) return;
+                recentQueries = [];
+                renderRecentQueries();
+                showToast('Запросы удалены');
+            };
+            byId('chooseBackup').onclick = () => byId('fullBackup').click();
+            byId('fullBackup').onchange = async event => {
+                const file = event.target.files[0];
+                event.target.value = '';
+                if (!file) return;
+                try {
+                    if (file.size > 32 * 1024 * 1024) throw Error();
+                    restoreFull(JSON.parse(await file.text()));
+                } catch { showToast('Нужна полная копия Sonara в формате JSON до 32 МБ'); }
+            };
+        }
+        async function clearCatalog() {
+            if (!confirm('Очистить кэш каталога? Избранное и свои станции сохранятся.')) return;
+            await catalogReady;
+            if (catalogPromise) await catalogPromise.catch(() => {});
+            if (catalogDB && !await catalogStore.write(null)) return showToast('Не удалось очистить кэш');
+            cachedCatalog = null;
+            cacheSaved = false;
+            snapshotHost = '';
+            staticRankingsUpdatedAt = null;
+            catalogRetryAfter = 0;
+            showToast('Кэш очищен. При следующем запросе база загрузится заново');
+        }
+        function fullBackup() {
+            flushListening();
+            return {
+                format: 'sonara-full-1', settings: preferences, theme: themeMode, volume: audioElement.volume,
+                library: SonaraCore.createBackup(favorites, customStations, savedFavorites, streamOverrides, groups),
+                overrides: streamOverrides, history: playHistory, last: currentStation?.stationuuid || '',
+                recent: Object.values(loadCachedStations()), queries: recentQueries,
+                tracks, likedTracks, stats: [...listening.values()]
+            };
+        }
+        function exportFull() { downloadData('Sonara-full-' + new Date().toISOString().slice(0, 10) + '.json', fullBackup()); }
+        function restoreFull(data) {
+            if (data?.format !== 'sonara-full-1' || data.library?.version !== 3 ||
+                !['light','dark','system'].includes(data.theme) || !data.settings ||
+                !Number.isFinite(data.volume) || data.volume < 0 || data.volume > 1 ||
+                ![data.history,data.recent,data.queries,data.tracks,data.likedTracks,data.stats,data.overrides,data.library.groups].every(Array.isArray)) throw Error();
+            const library = SonaraCore.parseBackup(data.library);
+            const stats = data.stats.filter(row => typeof row?.name === 'string' && typeof row.id === 'string' &&
+                Number.isFinite(row.ms) && row.ms >= 0 && Number.isSafeInteger(row.starts) && row.starts >= 0);
+            const recent = SonaraCore.normalizeSavedStations(data.recent);
+            const settings = normalizePreferences(data.settings);
+            const restored = {
+                auraradio_custom: library.customStations, auraradio_favorites: library.favorites,
+                sonara_favorite_stations: library.savedStations, sonara_groups: library.groups,
+                sonara_stream_urls: SonaraCore.normalizeStreamOverrides(data.overrides),
+                auraradio_station_cache: Object.fromEntries(recent.map(s => [s.stationuuid, s])),
+                auraradio_playHistory: SonaraCore.normalizeStringArray(data.history).slice(0,20),
+                auraradio_last_station: SonaraCore.validateFavoriteUuid(data.last) || '',
+                sonara_settings: [settings], auraradio_theme: data.theme, auraradio_volume: data.volume,
+                sonara_queries: SonaraCore.normalizeStringArray(data.queries).slice(0,10),
+                sonara_tracks: cleanTracks(data.tracks).slice(0,100), sonara_liked_tracks: cleanTracks(data.likedTracks),
+                sonara_listening: stats, sonara_working: [], sonara_unavailable: [], sonara_resume: 0
+            };
+            if (stats.length !== data.stats.length || library.customStations.length !== data.library.customStations.length ||
+                library.favorites.length !== data.library.favorites.length || library.savedStations.length !== data.library.savedStations.length ||
+                restored.sonara_tracks.length !== data.tracks.length || restored.sonara_liked_tracks.length !== data.likedTracks.length ||
+                restored.sonara_stream_urls.length !== data.overrides.length || recent.length !== data.recent.length ||
+                Object.keys(settings).some(k => settings[k] !== data.settings[k])) throw Error();
+            if (!confirm('Заменить текущую библиотеку, настройки и историю? В копии станций в избранном: ' +
+                library.favorites.length + '. Плеер перезагрузится.')) return;
+            if (!saveLibrary(restored)) return;
+            activeListening = null;
+            stopRadio();
+            location.reload();
+        }
+        function downloadData(filename, payload) {
+            const a = document.createElement('a');
+            a.download = filename;
+            a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+        }
+        let mirrorResults = [], checkingMirrors = false, snapshotHost = '';
+        function diagnostics() {
+            const active = playbackController.snapshot();
+            const station = currentStation;
+            const urls = station ? stationUrls(station) : [];
+            const index = urls.indexOf(active.url);
+            const address = index < 0 ? '—' : index ? 'Запасной ' + index : 'Основной';
+            const source = { api: 'Radio Browser API', static: 'Резервный каталог', cache: 'Локальный кэш',
+                favorites: 'Избранное', local: 'Встроенная подборка' };
+            return {
+                'Версия': '3.1.0', 'Источник списка': loadingCatalog ? 'Загрузка' : source[catalogSource],
+                'Станций в списке': stations.length, 'Станций в базе': cachedCatalog?.stations.length || 0,
+                'Источник базы': snapshotHost || cachedCatalog?.host || '—',
+                'Дата базы': cachedCatalog?.updatedAt ? new Date(cachedCatalog.updatedAt).toLocaleString('ru-RU') : '—',
+                'Рейтинг': cachedCatalog?.rankingsUpdatedAt ? new Date(cachedCatalog.rankingsUpdatedAt).toLocaleString('ru-RU') : '—',
+                'Хранилище': cacheSaved ? 'Сохранено в IndexedDB' : catalogPromise ? 'Загрузка…' :
+                    cachedCatalog ? 'Только в памяти' : 'Нет сохранённой базы',
+                'Состояние': playerStatusText.textContent, 'Адрес': address,
+                'Формат': station ? [station.codec, station.bitrate ? station.bitrate + ' кбит/с' : ''].filter(Boolean).join(' · ') || '—' : '—',
+                ...Object.fromEntries(mirrorResults)
+            };
+        }
+        function showDiagnostics() {
+            const body = libraryDialog('Диагностика', '<dl id="diagnosticData"></dl><div class="tool-row">' +
+                '<button onclick="checkMirrors()">Проверить зеркала</button><button onclick="refreshCatalogNow()">Обновить базу</button>' +
+                '<button id="reportButton">Скачать отчёт</button></div><small>В отчёте нет названий станций и адресов потоков.</small>');
+            body.dataset.view = 'diagnostics';
+            byId('reportButton').onclick = () => downloadData('sonara-diagnostics.json', diagnostics());
+            renderDiagnostics();
+        }
+        function renderDiagnostics() {
+            if (byId('libraryBody').dataset.view !== 'diagnostics' || !byId('libraryDialog').open) return;
+            const data = diagnostics();
+            if (currentStation) data['Станция'] = currentStation.name;
+            if (isPlaying && playbackController.snapshot().url) data['Поток'] = playbackController.snapshot().url;
+            if (checkingMirrors) data['Зеркала'] = 'Проверяем…';
+            byId('diagnosticData').innerHTML = Object.entries(data).map(([k,v]) =>
+                '<dt>' + escapeHTML(k) + '</dt><dd>' + escapeHTML(String(v)) + '</dd>').join('');
+        }
+        async function checkMirrors() {
+            if (checkingMirrors) return;
+            checkingMirrors = true;
+            renderDiagnostics();
+            mirrorResults = await Promise.all(API_MIRRORS.map(async base => {
+                const start = Date.now(), host = new URL(base).host;
+                try {
+                    const response = await fetch(base + '/stations/topclick/1', { signal: AbortSignal.timeout(5000), cache: 'no-store' });
+                    if (!response.ok || !SonaraCore.normalizeSavedStations(await response.json()).length) throw Error();
+                    return [host, (Date.now() - start) + ' мс'];
+                } catch { return [host, 'Нет ответа']; }
+            }));
+            checkingMirrors = false;
+            renderDiagnostics();
+        }
+        async function refreshCatalogNow() {
+            showToast('Обновляем каталог…');
+            await catalogReady;
+            catalogRetryAfter = apiUnavailableUntil = 0;
+            try {
+                const rows = await refreshStaticCatalog();
+                renderDiagnostics();
+                showToast('Загружено станций: ' + rows.length);
+                if (['cache','static','local'].includes(catalogSource)) reloadCurrentView();
+            } catch { showToast('База не обновлена. Проверьте соединение'); }
+        }
         function libraryDialog(title, html) {
+            if (document.getElementById('appSidebar').classList.contains('mobile-open')) setMobileMenu(false);
             const dialog = document.getElementById('libraryDialog');
             document.getElementById('libraryTitle').textContent = title;
             const body = document.getElementById('libraryBody');
             body.dataset.track = '';
+            body.dataset.view = '';
+            dialog.scrollTop = 0;
             body.innerHTML = html;
             if (!dialog.open) dialog.showModal();
             return body;
@@ -2375,7 +2667,8 @@
                 groups = nextGroups;
                 updateFavCountBadge();
                 if (currentTab === 'favorites') loadFavorites(true);
-                showToast('Добавлено станций: ' + ((updated ? updated.ids.length : ids.size) - oldCount));
+                const count = (updated ? updated.ids.length : ids.size) - oldCount;
+                showToast('Добавлено станций: ' + count + (entries.length > count ? ' · уже есть: ' + (entries.length - count) : ''));
             } catch (error) {
                 showToast(error.message === 'HLS' ? 'Это поток HLS. Добавьте его ссылку как свою станцию' : 'Не удалось прочитать или сохранить плейлист');
             }
@@ -2720,11 +3013,43 @@
         let activeAttemptToken = 0;
         const automaticallyFailedStations = new Set();
         let nextStationTimer = null, nextStationEpoch = 0, plannedNextStation = null;
-        function nextStationCandidate(skipFailed = false) {
-            const index = stations.findIndex(s => s.stationuuid === currentStation?.stationuuid);
-            for (let offset = 1; offset <= stations.length; offset++) {
-                const candidate = stations[(index + offset + stations.length) % stations.length];
-                if (candidate.stationuuid !== currentStation?.stationuuid && (!skipFailed || !automaticallyFailedStations.has(candidate.stationuuid))) return candidate;
+        let queue = [], queueSource = [];
+        const deadUntil = new Map(storedList('sonara_unavailable').filter(p => Array.isArray(p) &&
+            typeof p[0] === 'string' && Number.isFinite(p[1]) && p[1] > Date.now()));
+        function markUnavailable(id, failed) {
+            if (!failed && !deadUntil.has(id)) return;
+            deadUntil.delete(id);
+            if (failed) deadUntil.set(id, Date.now() + 15 * 60000);
+            savePreference('sonara_unavailable', JSON.stringify([...deadUntil].slice(-300)));
+        }
+        function updateQueueStation(station) {
+            if (plannedNextStation?.stationuuid === station.stationuuid) plannedNextStation = station;
+            for (const list of [queue, queueSource]) {
+                const i = list.findIndex(s => s.stationuuid === station.stationuuid);
+                if (i >= 0) list[i] = station;
+            }
+            markUnavailable(station.stationuuid, false);
+        }
+        function buildQueue(rows, selected) {
+            queueSource = [...new Map(rows.map(s => [s.stationuuid, s])).values()];
+            queue = [...queueSource];
+            if (!preferences.shuffle) return;
+            queue = queue.filter(s => s.stationuuid !== selected.stationuuid);
+            for (let i = queue.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [queue[i], queue[j]] = [queue[j], queue[i]];
+            }
+            queue.unshift(selected);
+        }
+        function nextStationCandidate(skipFailed = false, direction = 1) {
+            const rows = queue.length ? queue : stations;
+            let index = rows.findIndex(s => s.stationuuid === currentStation?.stationuuid);
+            if (index < 0 && direction < 0) index = 0;
+            for (let offset = 1; offset <= rows.length; offset++) {
+                const candidate = rows[(index + direction * offset + rows.length) % rows.length];
+                const id = candidate.stationuuid;
+                if (id === currentStation?.stationuuid) continue;
+                if (!skipFailed || (!automaticallyFailedStations.has(id) && !(deadUntil.get(id) > Date.now()))) return candidate;
             }
             return null;
         }
@@ -2741,6 +3066,7 @@
             if (currentStation) automaticallyFailedStations.add(currentStation.stationuuid);
             const button = document.getElementById('failureNextButton');
             button.disabled = !nextStationCandidate();
+            if (!preferences.advance) return;
             const candidate = nextStationCandidate(true);
             if (!candidate || automaticStationFailures >= 5) {
                 if (automaticStationFailures >= 5) playerStatusText.textContent += ' · Автопереход остановлен после пяти отказов';
@@ -2748,7 +3074,7 @@
             }
             plannedNextStation = candidate;
             document.getElementById('cancelNextButton').classList.remove('hidden');
-            const deadline = Date.now() + 10000, epoch = nextStationEpoch, stationId = currentStation?.stationuuid;
+            const deadline = Date.now() + preferences.advance * 1000, epoch = nextStationEpoch, stationId = currentStation?.stationuuid;
             function tick() {
                 if (epoch !== nextStationEpoch || stationId !== currentStation?.stationuuid || playbackController.snapshot().phase !== 'failed') return;
                 const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
@@ -2775,18 +3101,72 @@
             if (nowPlaying.textContent === title) return;
             const dialog = document.getElementById('libraryDialog');
             const body = document.getElementById('libraryBody');
+            if (title && currentStation && playbackController.snapshot().phase === 'playing') recordTrack(title);
             if (dialog.open && body.dataset.track) {
-                if (title) body.textContent = title;
+                if (title) renderTrack(body, trackRecord(title));
                 else dialog.close();
             }
             nowPlaying.hidden = !title;
             nowPlaying.textContent = nowPlaying.title = title;
             if (currentStation) updateMediaSession(currentStation);
         }
+        function cleanTracks(rows) {
+            return Array.isArray(rows) ? rows.filter(row => typeof row?.title === 'string' && row.title.trim() &&
+                row.title.length <= 512 && typeof row.station === 'string' && typeof row.id === 'string' &&
+                Number.isFinite(row.time) && row.time > 0 && row.time < 8640000000000000) : [];
+        }
+        let tracks = cleanTracks(storedList('sonara_tracks')).slice(0, 100);
+        let likedTracks = cleanTracks(storedList('sonara_liked_tracks'));
+        function trackRecord(title) {
+            return { title, station: currentStation.name, id: currentStation.stationuuid, time: Date.now() };
+        }
+        function recordTrack(title) {
+            if (!title || !currentStation || (tracks[0]?.title === title && tracks[0].id === currentStation.stationuuid)) return;
+            tracks = [trackRecord(title), ...tracks.slice(0, 99)];
+            savePreference('sonara_tracks', JSON.stringify(tracks));
+            const body = document.getElementById('libraryBody');
+            if (body.dataset.view === 'tracks' && document.getElementById('libraryDialog').open) showTracks();
+        }
+        function renderTrack(body, row) {
+            const liked = likedTracks.some(item => item.title === row.title);
+            const query = encodeURIComponent(row.title);
+            body.innerHTML = '<article class="track-entry"><strong>' + escapeHTML(row.title) + '</strong><small>' +
+                escapeHTML(row.station) + ' · ' + new Date(row.time).toLocaleString('ru-RU') + '</small>' +
+                '<div class="tool-row"><button aria-pressed="' + liked + '">' + (liked ? 'Убрать из любимых' : 'В любимые') +
+                '</button><button>Копировать</button></div><div class="tool-row">' +
+                '<a target="_blank" rel="noopener noreferrer" href="https://music.yandex.ru/search?text=' + query + '">Яндекс Музыка</a>' +
+                '<a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=' + query + '">YouTube</a>' +
+                '<a target="_blank" rel="noopener noreferrer" href="https://open.spotify.com/search/' + query + '">Spotify</a></div></article>';
+            const [like, copy] = body.querySelectorAll('button');
+            like.onclick = () => {
+                const next = liked ? likedTracks.filter(t => t.title !== row.title) : [row, ...likedTracks];
+                if (!saveLibrary({ sonara_liked_tracks: next })) return;
+                likedTracks = next;
+                if (body.parentElement.dataset.view === 'liked') showTracks(true);
+                else renderTrack(body, row);
+            };
+            copy.onclick = async () => {
+                try { await navigator.clipboard.writeText(row.title); showToast('Название скопировано'); }
+                catch { window.prompt('Скопируйте название', row.title); }
+            };
+        }
+        function showTracks(liked = false) {
+            const body = libraryDialog('История треков', '<div class="tool-row"><button onclick="showTracks()" aria-pressed="' +
+                !liked + '">Последние</button><button onclick="showTracks(true)" aria-pressed="' + liked + '">Любимые</button></div>');
+            body.dataset.view = liked ? 'liked' : 'tracks';
+            const rows = liked ? likedTracks : tracks;
+            if (!rows.length) body.append(liked ? 'Добавьте трек в любимые.' : 'Здесь появятся названия треков, если станция передаёт их браузеру.');
+            for (const row of rows) {
+                const entry = document.createElement('div');
+                body.append(entry);
+                renderTrack(entry, row);
+            }
+        }
         function showTrack() {
             const body = libraryDialog('Сейчас в эфире', '');
             body.dataset.track = 'true';
-            body.textContent = nowPlaying.textContent;
+            const row = tracks[0];
+            renderTrack(body, row?.title === nowPlaying.textContent && row.id === currentStation.stationuuid ? row : trackRecord(nowPlaying.textContent));
         }
         function stopMetadata() {
             metadataToken = null;
@@ -2837,11 +3217,14 @@
             audioElement.load();
         }
         const playbackController = SonaraCore.createPlaybackController({
+            retryDelays,
             connect: connectStream,
             disconnect: disconnectStream,
             onStable: () => { automaticStationFailures = 0; automaticallyFailedStations.clear(); },
             onState: (state, detail) => {
                 trackListening(state);
+                if (state === 'playing') savePreference('sonara_resume', '1');
+                if (['stopped','paused','ended','failed'].includes(state)) savePreference('sonara_resume', '0');
                 if (state === 'playing' && metadataToken !== detail.token && typeof AbortController !== 'undefined') {
                     metadataToken = detail.token;
                     if (!/\.m3u8(?:[?#]|$)/i.test(detail.url)) pollMetadata(detail.url, detail.token);
@@ -2851,18 +3234,24 @@
                 setPlaybackState(failed ? 'error' : state);
                 document.getElementById('playbackFailureActions').classList[failed ? 'remove' : 'add']('hidden');
                 if (state === 'playing' && currentStation) {
+                    markUnavailable(currentStation.stationuuid, false);
+                    recordTrack(nowPlaying.textContent);
                     const position = stationUrls(currentStation).indexOf(detail.url);
                     if (position >= 0) rememberStream(currentStation.stationuuid, position ? detail.url : undefined);
                     if (position > 0) playerStatusText.textContent = 'В эфире · запасной адрес ' + position;
                 }
-                if (state === 'retrying') playerStatusText.textContent = 'Переподключение ' + detail.retries + '/2 через ' + (detail.delay / 1000) + ' с';
+                if (state === 'retrying') playerStatusText.textContent = 'Переподключение ' + detail.retries + '/' + retryDelays.length + ' через ' + (detail.delay / 1000) + ' с';
                 if (state === 'switching') playerStatusText.textContent = 'Пробуем адрес ' + detail.address + '/' + detail.total;
                 if (failed) {
                     document.getElementById('failureNextButton').disabled = !nextStationCandidate();
                     playerStatusText.textContent = detail.reason === 'blocked' ? 'Браузер запретил запуск. Нажмите «Повторить»' : 'Станция недоступна: ни один адрес не удалось воспроизвести';
-                    if (detail.reason !== 'blocked') scheduleNextStationCountdown();
+                    if (detail.reason !== 'blocked') {
+                        if (currentStation) markUnavailable(currentStation.stationuuid, true);
+                        scheduleNextStationCountdown();
+                    }
                 }
                 equalizer.setAttribute('aria-label', playerStatusText.textContent);
+                renderDiagnostics();
             }
         });
         function connectStream(url, token) {
@@ -2936,6 +3325,7 @@
             const station = (knownStation?.stationuuid === uuid ? knownStation : null) || stations.find(s => s.stationuuid === uuid) || customStations.find(s => s.stationuuid === uuid) || savedFavorites.find(s => s.stationuuid === uuid) || (currentStation?.stationuuid === uuid ? currentStation : null);
             if(station) addToHistory(station.stationuuid);
             if (!station) return;
+            if (!knownStation || !queue.length) buildQueue(stations.includes(station) ? stations : [station], station);
             if (!automatic) { automaticStationFailures = 0; automaticallyFailedStations.clear(); }
             cacheStation(station);
 
@@ -3037,6 +3427,8 @@
             if (currentStation?.stationuuid === uuid) cancelNextStationCountdown();
             document.getElementById('streamUrlsTitle').textContent = 'Адреса: ' + editingStreamStation.name;
             document.getElementById('streamUrlsInput').value = stationUrls(editingStreamStation).join('\n');
+            document.getElementById('streamProbe').textContent = '';
+            document.getElementById('editOwn').hidden = !customStations.some(s => s.stationuuid === uuid);
             openDialog('streamUrlsModal');
         }
         function closeStreamUrlsModal() {
@@ -3051,6 +3443,8 @@
             if (!editingStreamStation) return;
             const urls = readStreamUrls(document.getElementById('streamUrlsInput').value);
             if (!urls) return;
+            if (editingStreamStation.stationuuid.startsWith('custom_') && customStations.some(s =>
+                s.stationuuid !== editingStreamStation.stationuuid && stationUrls(s).some(url => urls.includes(url)))) return showToast('Этот адрес уже есть в ваших станциях');
             const station = { ...editingStreamStation, url_resolved: urls[0], alternate_urls: urls.slice(1) };
             const nextOverrides = [...streamOverrides.filter(s => s.stationuuid !== station.stationuuid), { stationuuid: station.stationuuid, urls }];
             const nextCustom = customStations.map(s => s.stationuuid === station.stationuuid ? station : s);
@@ -3059,6 +3453,7 @@
             if (!saveLibrary(changes)) return;
             rememberStream(station.stationuuid);
             streamOverrides = nextOverrides; customStations = nextCustom;
+            updateQueueStation(station);
             cacheStation(station);
             const restart = isPlaying && currentStation?.stationuuid === station.stationuuid;
             if (currentStation?.stationuuid === station.stationuuid) currentStation = station;
@@ -3071,11 +3466,172 @@
             if (restart) retryCurrentStation();
             showToast(restart ? 'Адреса сохранены. Переподключаемся' : 'Адреса станции сохранены');
         }
-        function openCustomModal() {
-            document.getElementById('customName').value = '';
-            document.getElementById('customUrl').value = '';
-            document.getElementById('customBackupUrls').value = '';
+        const byId = id => document.getElementById(id);
+        let editingCustom = null, logoData = '', logoEpoch = 0, probeEpoch = 0;
+        function editOwnStation() {
+            const id = editingStreamStation.stationuuid;
+            closeStreamUrlsModal();
+            openCustomModal(id);
+        }
+        function showCustomStations() {
+            const body = libraryDialog('Мои станции', '<div class="tool-row"><button id="newOwn">Добавить поток</button></div>');
+            byId('newOwn').onclick = () => { byId('libraryDialog').close(); openCustomModal(); };
+            if (!customStations.length) body.append('Сохраните свой поток или импортируйте плейлист.');
+            for (const station of customStations) {
+                const row = document.createElement('div');
+                row.className = 'track-entry';
+                row.innerHTML = '<strong>' + escapeHTML(station.name) + '</strong><div class="tool-row"><button>Слушать</button><button>Изменить</button><button>Удалить</button></div>';
+                const [play, edit, remove] = row.querySelectorAll('button');
+                play.onclick = () => {
+                    byId('libraryDialog').close();
+                    buildQueue(customStations, station);
+                    playStation(station.stationuuid, false, station);
+                };
+                edit.onclick = () => { byId('libraryDialog').close(); openCustomModal(station.stationuuid); };
+                remove.onclick = () => deleteOwn(station);
+                body.append(row);
+            }
+        }
+        function deleteOwn(station) {
+            if (!confirm('Удалить «' + station.name + '», её адреса, историю и статистику? Любимые треки останутся.')) return;
+            const id = station.stationuuid;
+            const without = list => list.filter(s => s.stationuuid !== id);
+            const ids = favorites.filter(v => v !== id);
+            const cache = loadCachedStations();
+            delete cache[id];
+            flushListening();
+            const data = {
+                auraradio_custom: without(customStations), auraradio_favorites: ids,
+                sonara_favorite_stations: without(savedFavorites), sonara_groups: SonaraCore.normalizeGroups(groups, ids),
+                sonara_stream_urls: without(streamOverrides), auraradio_station_cache: cache,
+                auraradio_playHistory: playHistory.filter(v => v !== id),
+                sonara_listening: [...listening.values()].filter(s => s.id !== id),
+                sonara_working: [...workingUrls].filter(([key]) => key !== id),
+                sonara_tracks: tracks.filter(t => t.id !== id)
+            };
+            if (readPreference('auraradio_last_station') === id) data.auraradio_last_station = '';
+            if (!saveLibrary(data)) return;
+            if (currentStation?.stationuuid === id) {
+                activeListening = null;
+                stopRadio();
+                currentStation = null;
+                playerStationName.textContent = 'Выберите радио';
+                playerStationMeta.textContent = '';
+                playerCodec.textContent = playerBitrate.textContent = '—';
+                playerFavicon.src = byId('headerLogo').src;
+                byId('playerInfo').classList.remove('tuned');
+                playerFavBtn.setAttribute('aria-pressed', 'false');
+                playerFavBtn.innerHTML = '<i class="fa-regular fa-heart" aria-hidden="true"></i>';
+                playerFavBtn.setAttribute('aria-label', 'В избранное');
+                byId('mobilePlayerFavBtn').textContent = 'В избранное';
+                byId('mobilePlayerFavBtn').setAttribute('aria-pressed', 'false');
+                if (navigator.mediaSession) navigator.mediaSession.metadata = null;
+            }
+            if (plannedNextStation?.stationuuid === id) cancelNextStationCountdown();
+            customStations = data.auraradio_custom;
+            favorites = ids; groups = data.sonara_groups; savedFavorites = data.sonara_favorite_stations;
+            streamOverrides = data.sonara_stream_urls; playHistory = data.auraradio_playHistory;
+            tracks = data.sonara_tracks;
+            queue = without(queue); queueSource = without(queueSource);
+            workingUrls.delete(id); listening.delete(id); markUnavailable(id, false);
+            updateFavCountBadge();
+            reloadCurrentView();
+            showCustomStations();
+        }
+        function clearLogo() {
+            logoEpoch++;
+            logoData = '';
+            byId('customLogo').value = byId('customImage').value = '';
+            byId('customPreview').hidden = true;
+            byId('customPreview').removeAttribute('src');
+            byId('customSave').disabled = false;
+        }
+        async function readLogo(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const epoch = ++logoEpoch;
+            byId('customSave').disabled = true;
+            try {
+                if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) throw Error();
+                const img = await createImageBitmap(file);
+                try {
+                    if (epoch !== logoEpoch) return;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = canvas.height = 96;
+                    const scale = 96 / Math.max(img.width, img.height);
+                    const w = img.width * scale, h = img.height * scale;
+                    canvas.getContext('2d').drawImage(img, (96-w)/2, (96-h)/2, w, h);
+                    logoData = canvas.toDataURL('image/png');
+                    byId('customLogo').value = '';
+                    byId('customPreview').src = logoData;
+                    byId('customPreview').hidden = false;
+                } finally { img.close(); }
+            } catch { showToast('Нужен PNG, JPEG или WebP до 5 МБ'); }
+            finally { if (epoch === logoEpoch) byId('customSave').disabled = false; }
+        }
+        function openCustomModal(id) {
+            editingCustom = customStations.find(s => s.stationuuid === id);
+            const station = editingCustom;
+            const urls = station ? stationUrls(station) : [];
+            byId('customTitle').textContent = station ? 'Изменить станцию' : 'Добавить свою станцию';
+            byId('customName').value = station?.name || '';
+            byId('customUrl').value = urls[0] || '';
+            byId('customBackupUrls').value = urls.slice(1).join('\n');
+            byId('customCountry').value = station?.country === 'Local' ? '' : station?.country || '';
+            byId('customTags').value = station?.tags === 'custom' ? '' : station?.tags || '';
+            byId('customProbe').textContent = '';
+            clearLogo();
+            if (station?.favicon) {
+                if (station.favicon.startsWith('data:')) logoData = station.favicon;
+                else byId('customLogo').value = station.favicon;
+                byId('customPreview').src = station.favicon;
+                byId('customPreview').hidden = false;
+            }
             openDialog('customModal');
+        }
+        let cancelProbe;
+        function stopProbe() {
+            probeEpoch++;
+            cancelProbe?.();
+        }
+        async function probeUrls(kind) {
+            stopProbe();
+            const epoch = probeEpoch;
+            const result = byId(kind + 'Probe');
+            result.textContent = '';
+            const urls = readStreamUrls(kind === 'custom' ? byId('customUrl').value + '\n' + byId('customBackupUrls').value : byId('streamUrlsInput').value);
+            if (!urls) return;
+            const lines = [];
+            for (const [i, url] of urls.entries()) {
+                result.textContent = [...lines, 'Проверка ' + (i + 1) + ' из ' + urls.length + '…'].join('\n');
+                const status = await new Promise(resolve => {
+                    const audio = new Audio();
+                    audio.muted = true;
+                    let hls;
+                    const finish = message => {
+                        clearTimeout(timeout);
+                        audio.oncanplay = audio.onerror = null;
+                        hls?.destroy();
+                        audio.removeAttribute('src');
+                        audio.load();
+                        cancelProbe = null;
+                        resolve(message);
+                    };
+                    const timeout = setTimeout(() => finish('нет ответа за 8 с'), 8000);
+                    cancelProbe = () => finish('отменено');
+                    audio.oncanplay = () => finish('готов к воспроизведению');
+                    audio.onerror = () => finish('браузер не смог открыть поток');
+                    if (/\.m3u8(?:[?#]|$)/i.test(url) && window.Hls?.isSupported()) {
+                        hls = new Hls();
+                        hls.on(Hls.Events.ERROR, (_, error) => { if (error.fatal) finish('ошибка HLS'); });
+                        hls.loadSource(url);
+                        hls.attachMedia(audio);
+                    } else { audio.src = url; audio.load(); }
+                });
+                if (epoch !== probeEpoch) return;
+                lines.push((i + 1) + ' · ' + status);
+            }
+            result.textContent = lines.join('\n');
         }
         function closeCustomModal() {
             closeDialog('customModal');
@@ -3083,12 +3639,38 @@
         function saveCustomStation() {
             const urls = readStreamUrls([document.getElementById('customUrl').value, document.getElementById('customBackupUrls').value].join('\n'));
             if (!urls) return;
+            const favicon = byId('customLogo').value.trim() || logoData;
+            if (favicon && favicon !== logoData && !SonaraCore.normalizeStreamUrls([favicon]).length) return showToast('Нужна ссылка HTTP или HTTPS на логотип');
+            if (customStations.some(s => s !== editingCustom && stationUrls(s).some(url => urls.includes(url)))) return showToast('Этот адрес уже есть в ваших станциях');
             const station = validateCustomStation({
-                stationuuid: 'custom_' + (globalThis.crypto?.randomUUID?.() || Date.now() + '_' + Math.random().toString(36).slice(2)),
+                ...editingCustom, favicon, country: byId('customCountry').value.trim() || 'Local',
+                tags: byId('customTags').value.trim() || 'custom',
+                stationuuid: editingCustom?.stationuuid || 'custom_' + (globalThis.crypto?.randomUUID?.() || Date.now() + '_' + Math.random().toString(36).slice(2)),
                 name: document.getElementById('customName').value.trim(),
                 url_resolved: urls[0], alternate_urls: urls.slice(1)
             });
             if (!station) { showToast('Введите название и корректный адрес потока http:// или https://'); return; }
+            if (editingCustom) {
+                const id = station.stationuuid;
+                const next = customStations.map(s => s.stationuuid === id ? station : s);
+                const overrides = streamOverrides.filter(s => s.stationuuid !== id);
+                if (!saveLibrary({ auraradio_custom: next, sonara_stream_urls: overrides })) return;
+                const changed = stationUrls(editingCustom).join() !== urls.join();
+                customStations = next; streamOverrides = overrides;
+                updateQueueStation(station);
+                if (changed) rememberStream(id);
+                cacheStation(station);
+                if (currentStation?.stationuuid === id) {
+                    currentStation = station;
+                    updatePlayerInfo(station);
+                    updateMediaSession(station);
+                    if (changed && isPlaying) retryCurrentStation();
+                }
+                closeCustomModal();
+                reloadCurrentView();
+                showToast('Станция обновлена');
+                return;
+            }
             const nextCustom = [...customStations, station];
             const nextFavorites = [...favorites, station.stationuuid];
             if (!saveLibrary({ auraradio_custom: nextCustom, auraradio_favorites: nextFavorites })) return;
@@ -3149,19 +3731,40 @@
         }
 
         // MediaSession API & Next/Prev Station Controls
-        function playNextStation() {
-            if (stations.length === 0) return;
-            const idx = stations.findIndex(s => s.stationuuid === currentStation?.stationuuid);
-            const next = stations[(idx + 1) % stations.length];
-            if (next) playStation(next.stationuuid);
+        function showQueue() {
+            const body = libraryDialog('Очередь · ' + queue.length, '<div class="tool-row"><button id="shuffleQueue" aria-pressed="' +
+                preferences.shuffle + '">Вперемешку</button><button onclick="showSettings()">Настройки</button></div>');
+            document.getElementById('shuffleQueue').onclick = () => {
+                if (applySettings({ ...preferences, shuffle: !preferences.shuffle })) showQueue();
+            };
+            if (!queue.length) body.append('Выберите станцию, чтобы создать очередь из списка.');
+            let index = 0;
+            const more = document.createElement('button');
+            more.textContent = 'Показать ещё';
+            function appendRows() {
+                more.remove();
+                for (const row of queue.slice(index, index + 50)) {
+                    const button = document.createElement('button');
+                    button.className = 'queue-item';
+                    button.textContent = (++index) + '. ' + row.name + (deadUntil.get(row.stationuuid) > Date.now() ? ' · временно недоступна' : '');
+                    button.setAttribute('aria-pressed', String(row.stationuuid === currentStation?.stationuuid));
+                    button.onclick = () => {
+                        document.getElementById('libraryDialog').close();
+                        playStation(row.stationuuid, false, row);
+                    };
+                    body.append(button);
+                }
+                if (index < queue.length) body.append(more);
+            }
+            more.onclick = appendRows;
+            appendRows();
         }
-
-        function playPrevStation() {
-            if (stations.length === 0) return;
-            const idx = stations.findIndex(s => s.stationuuid === currentStation?.stationuuid);
-            const prev = stations[idx < 0 ? stations.length - 1 : (idx - 1 + stations.length) % stations.length];
-            if (prev) playStation(prev.stationuuid);
+        function moveInQueue(direction) {
+            const station = nextStationCandidate(false, direction);
+            if (station) playStation(station.stationuuid, false, station);
         }
+        function playNextStation() { moveInQueue(1); }
+        function playPrevStation() { moveInQueue(-1); }
 
         let mediaSessionHandlersSet = false;
         function updateMediaSession(station) {
@@ -3379,6 +3982,7 @@
             dialog.querySelector?.('.glass-panel')?.scrollTo(0, 0);
         }
         function closeDialog(id) {
+            if (id === 'customModal' || id === 'streamUrlsModal') stopProbe();
             const dialog = document.getElementById(id);
             dialog.close?.();
             dialog.classList.add('hidden');
@@ -3457,6 +4061,22 @@
             reader.onload = function(e) {
                 try {
                     const imported = SonaraCore.parseBackup(e.target.result);
+                    const byUrl = new Map();
+                    for (const station of [...customStations, ...savedFavorites]) {
+                        for (const url of stationUrls(station)) byUrl.set(url, station.stationuuid);
+                    }
+                    const aliases = new Map();
+                    for (const station of imported.customStations) {
+                        const url = SonaraCore.stationStreamUrls(station)[0];
+                        if (byUrl.has(url) && byUrl.get(url) !== station.stationuuid) aliases.set(station.stationuuid, byUrl.get(url));
+                        else byUrl.set(url, station.stationuuid);
+                    }
+                    const remap = id => aliases.get(id) || id;
+                    imported.customStations = imported.customStations.filter(s => !aliases.has(s.stationuuid));
+                    imported.favorites = imported.favorites.map(remap);
+                    for (const group of imported.groups || []) group.ids = group.ids.map(remap);
+                    imported.savedStations = imported.savedStations.filter(s => !aliases.has(s.stationuuid));
+                    imported.streamOverrides = imported.streamOverrides.filter(s => !aliases.has(s.stationuuid));
                     const next = SonaraCore.normalizeStringArray([...favorites, ...imported.favorites]);
                     const custom = SonaraCore.normalizeCustomStations([...customStations, ...imported.customStations]);
                     const nextGroups = SonaraCore.normalizeGroups([...groups, ...(imported.groups || [])], next);
@@ -3473,7 +4093,7 @@
                     if (currentStation) updatePlayerInfo(currentStation);
                     updateFavCountBadge();
                     reloadCurrentView();
-                    showToast(`Импортировано: ${imported.favorites.length} избранных, ${imported.customStations.length} своих станций`);
+                    showToast(aliases.size ? 'Объединено дубликатов: ' + aliases.size : 'Избранное импортировано');
                 } catch (err) {
                     console.error('Import error:', err);
                     showToast('Неверный формат JSON файла');

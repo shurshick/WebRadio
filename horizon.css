@@ -1199,3 +1199,43 @@ html[data-theme="light"] #sleepMenu .text-red-400 { color: #952233; }
 @media (min-width: 990px) and (max-width: 1060px) {
   html { overflow-y: scroll; }
 }
+
+/* Library tools and station editor */
+#radioTools { display: grid; padding-top: 10px; border-top: 1px solid var(--line); }
+#radioTools button { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 0 12px; text-align: left; color: var(--muted); border-radius: var(--radius); }
+#radioTools i { width: 20px; text-align: center; }
+.fa-gear::before { content: "\f013"; }
+.fa-signal::before { content: "\f012"; }
+#radioTools button:hover, .tool-row button:hover, .queue-item:hover { color: var(--ink); background: var(--raised); }
+#libraryDialog, #customModal, #streamUrlsModal { color: var(--ink); }
+#libraryBody { padding-top: 10px; overflow-wrap: anywhere; }
+#libraryBody small, .track-entry small { display: block; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.track-entry { display: grid; gap: 6px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.tool-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.tool-row a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-size: 13px; padding-right: 8px; }
+.queue-item { width: 100%; text-align: left; display: block; margin-top: 4px; overflow-wrap: anywhere; }
+#libraryBody button[aria-pressed="true"] { color: var(--accent); background: var(--mark); }
+.station-editor, .preferences { display: grid; gap: 10px; margin-bottom: 12px; }
+.station-editor label { display: grid; gap: 6px; color: var(--muted); min-width: 0; }
+.station-editor input, .station-editor button, .preferences select { min-height: 44px; min-width: 0; max-width: 100%; background: var(--raised); border-radius: var(--radius); padding: 9px 12px; color: var(--ink); }
+.station-editor output { white-space: pre-line; color: var(--accent); }
+.station-editor output:empty { display: none; }
+.preferences label { display: flex; gap: 8px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.preferences select { flex-shrink: 0; }
+.preferences input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+.preferences h3 { margin-top: 10px; font-weight: 650; }
+#libraryBody #savePrefs, #customModal #customSave, #streamUrlsModal button[onclick="saveStreamUrls()"] { background: var(--accent); color: var(--ground); font-weight: 650; min-height: 44px; }
+#diagnosticData { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); margin-bottom: 12px; }
+#diagnosticData > * { padding: 8px 0; border-bottom: 1px solid var(--line); }
+#diagnosticData dt { color: var(--muted); padding-right: 10px; }
+#diagnosticData dd { text-align: right; }
+@media (min-width: 1024px) {
+  #catalogToolbar > div:first-child { flex-wrap: wrap; }
+  #catalogToolbar #genreFilter { width: 134px; }
+  #catalogToolbar #bitrateSelect { width: 172px; }
+}
+@media (max-width: 1023px) {
+  #radioTools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #radioTools button { padding: 0 5px; font-size: 13px; gap: 5px; }
+  .station-editor input, #customModal input, dialog textarea, .preferences select { font-size: 16px; }
+}

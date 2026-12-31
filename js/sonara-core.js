@@ -45,6 +45,11 @@
         return [...entries.values()];
     }
 
+    function stationLogo(value) {
+        if (typeof value !== 'string') return '';
+        if (value.length <= 65536 && /^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(value)) return value;
+        return normalizeStreamUrls([value])[0] || '';
+    }
     function validateCustomStation(s) {
         if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
         const stationuuid = validateFavoriteUuid(s.stationuuid);
@@ -57,7 +62,7 @@
         return {
             stationuuid, name: s.name.trim(), url_resolved: s.url_resolved.trim(),
             alternate_urls: stationStreamUrls(s).filter(url => url !== primary),
-            favicon: optional('favicon', 2048), country: optional('country', 128, 'Local'),
+            favicon: stationLogo(s.favicon), country: optional('country', 128, 'Local'),
             state: optional('state', 128), codec: optional('codec', 32).toUpperCase(),
             bitrate: safeNumber(s.bitrate), tags: optional('tags', 512, 'custom'),
             votes: null, clickcount: null
@@ -92,7 +97,8 @@
             seen.add(id);
             const result = { stationuuid: id, name: s.name.trim().slice(0, 256), url_resolved: url };
             result.alternate_urls = alternates;
-            for (const key of ['favicon', 'tags', 'country', 'countrycode', 'state', 'codec']) result[key] = typeof s[key] === 'string' ? s[key].slice(0, key === 'favicon' ? 2048 : 512) : '';
+            result.favicon = stationLogo(s.favicon);
+            for (const key of ['tags', 'country', 'countrycode', 'state', 'codec']) result[key] = typeof s[key] === 'string' ? s[key].slice(0, 512) : '';
             result.bitrate = safeNumber(s.bitrate);
             for (const key of ['votes', 'clickcount']) result[key] = typeof s[key] === 'number' && Number.isFinite(s[key]) && s[key] >= 0 ? s[key] : null;
             return result;

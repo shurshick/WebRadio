@@ -71,7 +71,7 @@ async function main() {
         vm.runInContext("currentStation = {stationuuid:'outside'}", rt.context);
         rt.context.playPrevStation(); assert.equal(vm.runInContext('currentStation.stationuuid', rt.context), 'b');
         vm.runInContext('stations = []', rt.context);
-        rt.context.playNextStation(); assert.equal(vm.runInContext('currentStation.stationuuid', rt.context), 'b');
+        rt.context.playNextStation(); assert.equal(vm.runInContext('currentStation.stationuuid', rt.context), 'a');
         rt.context.stopRadio();
     });
     await test('stream backups validate, deduplicate and transfer in backup v3 with v2 import', () => {
@@ -778,6 +778,124 @@ async function main() {
             assert.match(script, /exit \/b 0[\s\S]+:failed[\s\S]+exit \/b 1/);
         }
     });
+    await test('full search reads subsequent API pages, combines filters and removes UUID duplicates', async () => {
+        const rows = sampleStations().map((s,i) => ({ ...s, countrycode: i % 2 ? 'DE' : 'RU', tags: 'jazz', bitrate: i === 1000 ? 192 : 64 }));
+        const rt = runtime({}, async url => {
+            const offset = Number(new URL(url).searchParams.get('offset'));
+            return { ok: true, json: async () => rows.slice(offset, offset + 500) };
+        });
+        vm.runInContext("currentCountry='RU'; currentTag='Jazz'; currentBitrate=128", rt.context);
+        await rt.context.searchStations('radio');
+        assert(rt.requests.some(url => url.includes('offset=1000')));
+        assert.equal(vm.runInContext('stations.map(s=>s.stationuuid).join()', rt.context), 'saved-1000');
+        assert.equal(rt.context.queryCatalog('/stations/search?name=radio&limit=500', rows, true).length, 1001);
+    });
+    await test('favorites search stays in the library and recent queries are bounded', async () => {
+        const rt = runtime({ auraradio_favorites:'["a","b"]', sonara_favorite_stations:JSON.stringify([
+            {stationuuid:'a', name:'First', tags:'Jazz', url_resolved:'https://example.com/1'},
+            {stationuuid:'b', name:'Second', url_resolved:'https://example.com/2'}]) }, undefined, undefined, true);
+        rt.boot();
+        rt.context.switchTab('favorites');
+        const field = rt.nodes.get('searchInput');
+        field.value = 'jazz';
+        rt.listeners['searchInput:input']({target:field});
+        assert.equal(vm.runInContext('stations[0].name + stations.length',rt.context), 'First1');
+        rt.context.resetQuery();
+        assert.equal(vm.runInContext('currentTab + stations.length',rt.context),'favorites2');
+        for (let i=0; i<12; i++) rt.context.rememberQuery('abc'+i);
+        rt.context.rememberQuery('ABC10');
+        const list = JSON.parse(rt.store.get('sonara_queries'));
+        assert.equal(list.length,10);
+        assert.equal(list[0],'ABC10');
+        assert(!list.includes('abc10'));
+    });
+    await test('track history records playing titles, skips repeats and keeps last hundred across restarts', () => {
+        const rt = countdownRuntime();
+        rt.context.displayTrack('buffering');
+        assert(!rt.store.has('sonara_tracks'));
+        vm.runInContext('playbackController.playing()',rt.context);
+        for (let i=0; i<103; i++) rt.context.displayTrack('Track '+i);
+        rt.context.displayTrack('Track 102');
+        const rows = JSON.parse(rt.store.get('sonara_tracks'));
+        assert.equal(rows.length,100);
+        assert.equal(rows[99].title,'Track 3');
+        assert.equal(rows[0].station,'Station 0');
+        assert.equal(vm.runInContext('tracks[0].title',runtime(Object.fromEntries(rt.store)).context),'Track 102');
+    });
+    await test('queue survives tab changes and shuffled cycle visits each station once', () => {
+        const rt = countdownRuntime();
+        rt.context.switchTab('favorites');
+        rt.context.playNextStation();
+        assert.equal(vm.runInContext('currentStation.stationuuid',rt.context),'custom_1');
+        rt.context.applySettings({shuffle:true});
+        const ids = new Set();
+        for (let i=0; i<6; i++) {
+            ids.add(vm.runInContext('currentStation.stationuuid',rt.context));
+            rt.context.playNextStation();
+        }
+        assert.equal(ids.size,6);
+        assert.equal(vm.runInContext('currentStation.stationuuid',rt.context),'custom_1');
+    });
+    await test('configurable retries and countdown skip recent failures until expiry', () => {
+        const rt = countdownRuntime();
+        rt.context.applySettings({retries:0,advance:5});
+        rt.context.markUnavailable('custom_1', true);
+        vm.runInContext('playbackController.fail(activeAttemptToken)',rt.context);
+        assert.equal(rt.nodes.get('failureNextButton').textContent,'Следующая (5)');
+        rt.clock.advance(5000);
+        assert.equal(vm.runInContext('currentStation.stationuuid',rt.context),'custom_2');
+        rt.context.applySettings({retries:0,advance:0});
+        vm.runInContext('playbackController.fail(activeAttemptToken)',rt.context);
+        rt.clock.advance(16*60000);
+        assert.equal(vm.runInContext('currentStation.stationuuid',rt.context),'custom_2');
+        assert.equal(vm.runInContext("deadUntil.get('custom_1') < Date.now()",rt.context),true);
+    });
+    await test('custom editor preserves identity and logo, JSON aliases remap imported group membership', () => {
+        const rt = runtime({}, undefined, undefined, true);
+        const first = {stationuuid:'custom_one', name:'One', url_resolved:'https://example.com/fm', favicon:'data:image/png;base64,'+'a'.repeat(3000)};
+        function add(station) {
+            const copy = Core.createBackup([station.stationuuid], [station], [], [], [{name:'Home',ids:[station.stationuuid]}]);
+            rt.context.importFavorites({target:{files:[{text:JSON.stringify(copy)}]}});
+        }
+        add(first);
+        add({...first,stationuuid:'custom_two'});
+        assert.equal(vm.runInContext('customStations.length',rt.context),1);
+        assert.deepEqual(JSON.parse(rt.store.get('sonara_groups'))[0].ids,['custom_one']);
+        rt.context.openCustomModal('custom_one');
+        rt.nodes.get('customName').value = 'Edited';
+        rt.context.saveCustomStation();
+        const station = JSON.parse(rt.store.get('auraradio_custom'))[0];
+        assert.equal(station.stationuuid,'custom_one');
+        assert.equal(station.name,'Edited');
+        assert.equal(station.favicon,first.favicon);
+    });
+    await test('diagnostic export omits station names and private URLs', () => {
+        const rt = countdownRuntime();
+        const report = JSON.stringify(rt.context.diagnostics());
+        assert(!report.includes('example.com') && !report.includes('Station 0'));
+        assert(report.includes('Основной'));
+    });
+    await test('full backup validates data before replacement and restores theme, history and settings', () => {
+        const rt = countdownRuntime();
+        rt.context.applySettings({advance:15,retries:3,shuffle:true,resume:true},'system');
+        rt.context.updateVolume(0.45);
+        vm.runInContext('playbackController.playing()',rt.context);
+        rt.context.displayTrack('Live');
+        const payload = JSON.parse(JSON.stringify(rt.context.fullBackup()));
+        const next = runtime({}, undefined, undefined, true);
+        next.context.confirm = () => true;
+        let reloads = 0;
+        next.context.location = {reload:()=>reloads++};
+        assert.throws(()=>next.context.restoreFull({...payload,stats:[{}]}));
+        assert.equal(next.store.size,0);
+        next.context.restoreFull(payload);
+        assert.equal(reloads,1);
+        assert.equal(next.store.get('auraradio_theme'),'system');
+        assert.equal(next.store.get('auraradio_volume'),'0.45');
+        assert.equal(JSON.parse(next.store.get('sonara_tracks'))[0].title,'Live');
+        assert.equal(JSON.parse(next.store.get('sonara_settings'))[0].retries,3);
+    });
+
     await test('release assets and shutdown scripts', () => {
         const manifest = JSON.parse(read('manifest.json')); assert(manifest.name && manifest.icons.length >= 3);
         for (const size of [192, 256, 512]) { const png = fs.readFileSync(path.join(root, `logo-${size}.png`)); assert.equal(png.readUInt32BE(16), size); assert.equal(png.readUInt32BE(20), size); }
