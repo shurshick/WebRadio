@@ -10,7 +10,7 @@ const API_MIRRORS = ['de1', 'nl1', 'at1'].map(host => `https://${host}.api.radio
 
 function download(url, timeout = 120000) {
     return new Promise((resolve, reject) => {
-        const request = https.get(url, { headers: { 'User-Agent': 'SonaraRadio-Catalog/3.0.0' } }, response => {
+        const request = https.get(url, { headers: { 'User-Agent': 'SonaraRadio-Catalog/3.0.1' } }, response => {
             if (response.statusCode !== 200) {
                 response.resume();
                 reject(new Error(`Catalog download failed: HTTP ${response.statusCode}`));
@@ -39,7 +39,10 @@ function buildRankings(byClicks, byVotes, updatedAt = new Date().toISOString()) 
             if (typeof id !== 'string' || !id || station.votes == null || station.clickcount == null || !Number.isFinite(votes) || !Number.isFinite(clickcount) || votes < 0 || clickcount < 0) {
                 throw new Error('Invalid ranking record');
             }
-            scores.set(id, { stationuuid: id, votes, clickcount });
+            const score = { stationuuid: id, votes, clickcount };
+            if (Number.isFinite(station.bitrate) && station.bitrate > 0) score.bitrate = station.bitrate;
+            if (typeof station.codec === 'string' && station.codec) score.codec = station.codec.slice(0, 32);
+            scores.set(id, score);
             if (!seen.has(id)) ids.push(id);
             seen.add(id);
         }
@@ -70,16 +73,18 @@ function writeJson(target, value) {
 }
 
 function buildCatalog(raw, updatedAt = new Date().toISOString()) {
-    const input = Array.isArray(raw) ? raw : raw.stations;
+    const input = Array.isArray(raw) ? raw : raw?.stations;
     if (!Array.isArray(input) || input.length < 1000) throw new Error('Catalog is missing or unexpectedly small');
     const seen = new Set();
     const stations = [];
     const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
     for (const item of input) {
+        if (!item || typeof item !== 'object') continue;
         const id = String(item.stationuuid || '').trim();
         const name = String(item.name || '').trim();
         const url = String(item.url_resolved || item.url_stream || item.url || '').trim();
-        if (!id || !name || !/^https?:\/\//i.test(url) || seen.has(id) || item.lastcheckok === false) continue;
+        if (!id || id.length > 128 || !name || url.length > 2048 || !/^https?:\/\//i.test(url) ||
+            !URL.canParse(url) || seen.has(id) || [false, 0, '0'].includes(item.lastcheckok)) continue;
         seen.add(id);
         const code = String(item.countrycode || item.iso_3166_1 || '').toUpperCase();
         let country = String(item.country || '');

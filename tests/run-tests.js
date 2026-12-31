@@ -49,7 +49,7 @@ function runtime(storageData = {}, fetchImpl = async () => ({ ok: true, json: as
         querySelector: () => null, querySelectorAll: () => [], body: element('body'), head: element('head'),
         readyState: 'loading', addEventListener() {} };
     const window = { addEventListener: (type, fn) => { listeners['window:' + type] = fn; } };
-    const localStorage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, String(value)) };
+    const localStorage = { getItem: key => store.get(key) ?? null, removeItem: key => store.delete(key), setItem: (key, value) => store.set(key, String(value)) };
     const context = vm.createContext({ SonaraCore: runtimeCore, document, window, localStorage, navigator: {},
         console: { log() {}, warn() {}, error() {} },
         fetch: (...args) => { requests.push(args[0]); return fetchImpl(...args); },
@@ -633,7 +633,7 @@ async function main() {
         let finishSearch;
         const rt = runtime({}, async url => url.includes("name=jazz")
             ? new Promise(resolve => { finishSearch = () => resolve({ ok: true, json: async () => [{ stationuuid: "late", name: "Late", url_resolved: "https://example.com/late" }] }); })
-            : { ok: true, json: async () => [] }, undefined, true);
+            : { ok: true, json: async () => url.includes('/topclick/') ? [{ stationuuid: 'fresh', name: 'Fresh', url_resolved: 'https://example.com/fresh' }] : [] }, undefined, true);
         rt.boot();
         const input = rt.listeners["searchInput:input"];
         input({ target: { value: "unused" } });
@@ -646,7 +646,7 @@ async function main() {
         finishSearch();
         await new Promise(resolve => setImmediate(resolve));
         assert.equal(vm.runInContext("currentTab", rt.context), "explore");
-        assert.equal(vm.runInContext("stations.length", rt.context), 0);
+        assert.equal(vm.runInContext("stations.map(s => s.stationuuid).join()", rt.context), 'fresh');
     });
     await test("invalid preferences and denied storage do not prevent starting a station", () => {
         const station = { stationuuid: "custom_1", name: "Mine", url_resolved: "https://example.com/live" };
@@ -682,6 +682,101 @@ async function main() {
         rt.context.searchStations('jazz'); rt.context.filterByTag('rock');
         await new Promise(resolve => setTimeout(resolve, 0));
         assert(vm.runInContext('activeRequestId', rt.context) > 0);
+    });
+    await test('empty top lists fall back but a valid empty search is final', async () => {
+        const rt = runtime({}, async () => ({ ok: true, json: async () => [] }));
+        assert.equal((await rt.context.fetchApi('/stations/search?name=missing')).length, 0);
+        assert.equal(rt.requests.length, 1);
+        assert((await rt.context.fetchApi('/stations/topclick/100')).some(s => s.stationuuid === 'builtin-relax'));
+    });
+    await test('favorite and backup changes roll back when a later key exceeds quota', () => {
+        const rt = runtime({}, undefined, undefined, true);
+        const put = rt.context.localStorage.setItem;
+        rt.context.localStorage.setItem = (key, value) => {
+            if (key === 'auraradio_favorites') throw Error('quota');
+            put(key, value);
+        };
+        vm.runInContext("stations = [{stationuuid:'x',name:'X',url_resolved:'https://example.com/x'}]", rt.context);
+        rt.context.toggleFavorite('x');
+        assert.equal(rt.store.size, 0);
+        rt.context.importFavorites({ target: { files: [{ text: '["one"]' }] } });
+        assert.equal(rt.store.size, 0);
+        assert.equal(vm.runInContext('favorites.length + savedFavorites.length', rt.context), 0);
+        assert.match(rt.nodes.get('toastMessage').textContent, /сохранить/);
+    });
+    await test('genre sorting retains sections and the playback queue contains each UUID once', async () => {
+        const rt = runtime({}, async () => ({ ok: true, json: async () => [
+            { stationuuid: 'x', name: 'Same', url_resolved: 'https://example.com/x', countrycode: 'DE', bitrate: 96 }
+        ] }));
+        await rt.context.loadGenresList();
+        rt.context.sortStations('name');
+        assert.equal(vm.runInContext('stations.length', rt.context), 1);
+        assert.equal((rt.nodes.get('stationsGrid').innerHTML.match(/Больше станций/g) || []).length, 8);
+        rt.context.filterByCountry('RU');
+        assert.equal(vm.runInContext('stations.length', rt.context), 0);
+        rt.context.filterByCountry('DE');
+        assert.equal(rt.nodes.get('emptyState').classList.contains('hidden'), true);
+        rt.context.filterByBitrate('128');
+        assert.equal(vm.runInContext('stations.length', rt.context), 0);
+    });
+    await test('country codes do not match fragments of unrelated country names', () => {
+        assert(!Core.countryMatches({ country: 'Russia', countrycode: 'RU' }, 'US'));
+        assert(!Core.countryMatches({ country: 'Spain', countrycode: 'ES' }, 'IN'));
+        assert(Core.countryMatches({ country: 'Russia' }, 'RU'));
+    });
+    await test('catalog filters unusable rows and invalid optional fields before rendering', () => {
+        const rt = runtime();
+        const rows = sampleStations();
+        rows[0].favicon = 123;
+        rows.push(null, { ...rows[0], stationuuid: 'broken', url_resolved: 'https://' });
+        const clean = rt.context.cleanCatalog(rows);
+        assert.equal(clean.length, 1001);
+        assert.equal(clean[0].favicon, '');
+        assert.equal(buildCatalog([...rows, { ...rows[0], stationuuid: 'dead', lastcheckok: 0 }]).stations.length, 1001);
+    });
+    await test('loading clears stale queue and filters cannot dismiss loading state', () => {
+        const rt = runtime();
+        vm.runInContext("stations = allLoadedStations = [{ stationuuid:'old' }]", rt.context);
+        rt.context.showLoading(true);
+        rt.context.filterByCountry('RU');
+        assert.equal(vm.runInContext('stations.length', rt.context), 0);
+        assert(!rt.nodes.get('loadingState').classList.contains('hidden'));
+    });
+    await test('fallback random can choose the last station without changing the source', () => {
+        const rt = runtime();
+        const rows = sampleStations();
+        const original = rt.context.Math;
+        rt.context.Math = Object.create(original);
+        rt.context.Math.random = () => 0.9999999;
+        const result = rt.context.queryCatalog('/stations/search?order=random&limit=2', rows);
+        assert.equal(result[0].stationuuid, 'saved-1000');
+        assert.notEqual(result[1].stationuuid, result[0].stationuuid);
+        assert.equal(rows[0].stationuuid, 'saved-0');
+    });
+    await test('catalog without bitrate remains visible and rankings supply known audio formats', () => {
+        const rt = runtime();
+        vm.runInContext("allLoadedStations = [{ stationuuid:'x', name:'Radio', url_resolved:'https://example.com/x' }]", rt.context);
+        rt.context.filterByBitrate('128');
+        assert.equal(vm.runInContext('stations.length', rt.context), 1);
+        assert(rt.nodes.get('bitrateSelect').disabled);
+        const score = { stationuuid: 'x', votes: 2, clickcount: 1, bitrate: 96, codec: 'AAC' };
+        const rankings = buildRankings([score], [score]);
+        const merged = rt.context.mergeSnapshotRankings(vm.runInContext('allLoadedStations', rt.context), rankings);
+        assert.equal(merged.stations[0].codec, 'AAC');
+        assert.equal(merged.stations[0].bitrate, 96);
+        rt.context.merged = merged.stations;
+        vm.runInContext('allLoadedStations = merged; applyFilterAndSort()', rt.context);
+        assert(!rt.nodes.get('bitrateSelect').disabled);
+        assert.equal(vm.runInContext('stations.length', rt.context), 0);
+    });
+    await test('Windows installer checks writes before registering the helper and reports errors', () => {
+        const installer = read('install-shutdown.bat');
+        const writes = installer.split(/\r?\n/).filter(line => /^(?:reg add|>)/.test(line));
+        assert(writes.length > 10 && writes.every(line => line.endsWith('|| goto failed')));
+        assert(installer.indexOf('echo End If') < installer.indexOf('reg add'));
+        for (const script of [installer, read('uninstall-shutdown.bat')]) {
+            assert.match(script, /exit \/b 0[\s\S]+:failed[\s\S]+exit \/b 1/);
+        }
     });
     await test('release assets and shutdown scripts', () => {
         const manifest = JSON.parse(read('manifest.json')); assert(manifest.name && manifest.icons.length >= 3);

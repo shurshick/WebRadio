@@ -1046,7 +1046,7 @@
                 <button onclick="openStreamUrlsModal()" class="mobile-extra-action bg-dark-700 rounded-xl text-gray-300" style="padding:0 12px" aria-label="Адреса потоков станции" title="Адреса потоков станции">Адреса</button>
                 <!-- Sleep Timer -->
                 <div class="relative">
-                    <button id="sleepTimerBtn" onclick="toggleSleepMenu()" class="px-2.5 py-1.5 bg-dark-700 hover:bg-dark-600 text-gray-300 hover:text-neon-cyan rounded-xl text-xs font-medium transition-all border border-gray-700/50 flex items-center space-x-1.5" aria-label="Таймер сна" title="Таймер сна">
+                    <button id="sleepTimerBtn" aria-expanded="false" aria-controls="sleepMenu" onclick="toggleSleepMenu()" class="px-2.5 py-1.5 bg-dark-700 hover:bg-dark-600 text-gray-300 hover:text-neon-cyan rounded-xl text-xs font-medium transition-all border border-gray-700/50 flex items-center space-x-1.5" aria-label="Таймер сна" title="Таймер сна">
                         <i aria-hidden="true" class="fa-solid fa-moon"></i><span class="mobile-control-label">Сон</span>
                         <span id="sleepTimerBadge" class="hidden text-neon-cyan text-[11px] font-mono font-bold"></span>
                     </button>
@@ -1069,6 +1069,7 @@
                             </span>
                             <input type="checkbox" id="shutdownPcCheck" class="accent-red-500 w-4 h-4 cursor-pointer">
                         </label>
+                        <button type="button" onclick="showShutdownModal()" class="w-full text-left px-2.5 py-1.5 rounded-lg">Настроить выключение</button>
                         <button onclick="cancelSleepTimer()" id="cancelSleepBtn" class="w-full text-left px-2.5 py-1.5 hover:bg-red-500/20 text-red-400 rounded-lg transition-all hidden border-t border-gray-700/40 mt-1">Отключить таймер</button>
                     </div>
                 </div>
@@ -1107,14 +1108,14 @@
     </div>
 
     <!-- PC Shutdown Modal -->
-    <div id="shutdownModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm hidden">
+    <dialog id="shutdownModal" aria-labelledby="shutdownTitle" class="fixed inset-0 z-50 items-center justify-center hidden">
         <div class="glass-panel w-full max-w-sm p-6 rounded-2xl border border-gray-700/80 shadow-2xl mx-4">
             <div class="flex items-center space-x-3 mb-4">
                 <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-red-600 to-orange-500 flex items-center justify-center text-white text-lg shadow-lg shadow-red-500/20">
                     <i aria-hidden="true" class="fa-solid fa-power-off"></i>
                 </div>
                 <div>
-                    <h3 class="font-bold text-lg text-white">Выключение компьютера</h3>
+                    <h3 id="shutdownTitle" class="font-bold text-lg text-white">Выключение компьютера</h3>
                     <p class="text-xs text-gray-400">Sonara Radio</p>
                 </div>
             </div>
@@ -1133,45 +1134,45 @@
                 Отмена
             </button>
         </div>
-    </div>
+    </dialog>
 
     
     <!-- Custom Station Modal -->
-    <div id="customModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm hidden">
+    <dialog id="customModal" aria-labelledby="customTitle" class="fixed inset-0 z-50 items-center justify-center hidden">
         <div class="glass-panel w-full max-w-md p-6 rounded-2xl border border-gray-700/80 shadow-2xl relative">
-            <button onclick="closeCustomModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+            <button onclick="closeCustomModal()" aria-label="Закрыть" class="absolute top-4 right-4 text-gray-400 hover:text-white">
                 <i aria-hidden="true" class="fa-solid fa-xmark text-xl"></i>
             </button>
-            <h3 class="text-xl font-bold text-white mb-4">Добавить свою станцию</h3>
-            <input type="text" id="customName" aria-label="Название станции" name="customName" placeholder="Название (например, My Radio)" class="w-full mb-3 px-4 py-2 bg-dark-800 border border-gray-700 rounded-xl text-white outline-none focus:border-neon-cyan">
+            <h3 id="customTitle" class="text-xl font-bold text-white mb-4">Добавить свою станцию</h3>
+            <input type="text" autofocus maxlength="256" id="customName" aria-label="Название станции" name="customName" placeholder="Название (например, My Radio)" class="w-full mb-3 px-4 py-2 bg-dark-800 border border-gray-700 rounded-xl text-white outline-none focus:border-neon-cyan">
             <input type="url" autocomplete="off" spellcheck="false" id="customUrl" aria-label="Основной адрес" name="customUrl" placeholder="Прямая ссылка (http://.../.m3u8)" class="w-full mb-4 px-4 py-2 bg-dark-800 border border-gray-700 rounded-xl text-white outline-none focus:border-neon-cyan">
             <label for="customBackupUrls" class="block text-xs text-gray-400 mb-2">Запасные адреса — до пяти, по одному на строку</label>
             <textarea id="customBackupUrls" aria-label="Запасные адреса" name="customBackupUrls" rows="2" placeholder="https://..." class="w-full mb-4 px-4 py-2 bg-dark-800 border border-gray-700 rounded-xl text-white outline-none focus:border-neon-cyan"></textarea>
             <button onclick="saveCustomStation()" class="w-full py-2.5 bg-neon-pink hover:bg-pink-600 text-white rounded-xl font-medium transition-colors">Сохранить</button>
         </div>
-    </div>
+    </dialog>
 
     <!-- Info / About Modal -->
-    <div id="streamUrlsModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm hidden">
+    <dialog id="streamUrlsModal" aria-labelledby="streamUrlsTitle" class="fixed inset-0 z-50 items-center justify-center hidden">
         <div class="glass-panel w-full max-w-md p-6 rounded-2xl border border-gray-700/80">
             <h3 id="streamUrlsTitle" class="text-xl font-bold text-white mb-3">Адреса станции</h3>
             <label for="streamUrlsInput" class="block text-xs text-gray-400 mb-3">До шести адресов, по одному на строку. Первый — основной, остальные — запасные. Ссылки сохраняются в этом браузере.</label>
-            <textarea id="streamUrlsInput" aria-label="Адреса потоков" name="streamUrlsInput" rows="6" class="w-full mb-4 px-4 py-2 bg-dark-800 border border-gray-700 rounded-xl text-white outline-none focus:border-neon-cyan"></textarea>
+            <textarea autofocus id="streamUrlsInput" aria-label="Адреса потоков" name="streamUrlsInput" rows="6" class="w-full mb-4 px-4 py-2 bg-dark-800 border border-gray-700 rounded-xl text-white outline-none focus:border-neon-cyan"></textarea>
             <button type="button" onclick="copyEditedStreamUrl()" class="w-full py-2 mb-2 rounded-xl bg-dark-700 text-gray-200">Копировать первый адрес</button>
             <button onclick="saveStreamUrls()" class="w-full py-2 mb-2 rounded-xl bg-neon-cyan text-dark-900">Сохранить</button>
             <button onclick="closeStreamUrlsModal()" class="w-full py-2 rounded-xl bg-dark-700 text-gray-200">Отмена</button>
         </div>
-    </div>
-    <div id="infoModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm hidden">
+    </dialog>
+    <dialog id="infoModal" aria-labelledby="infoTitle" class="fixed inset-0 z-50 items-center justify-center hidden">
         <div class="glass-panel w-full max-w-md p-6 rounded-2xl border border-gray-700/80 shadow-2xl relative">
-            <button onclick="toggleThemeModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+            <button onclick="toggleThemeModal()" aria-label="Закрыть" class="absolute top-4 right-4 text-gray-400 hover:text-white">
                 <i aria-hidden="true" class="fa-solid fa-xmark text-lg"></i>
             </button>
             <div class="flex items-center space-x-3 mb-4">
                 <img width="40" height="40" id="aboutLogo" alt="Sonara Radio" class="w-10 h-10 object-contain" style="flex-shrink:0">
                 <div>
-                    <h3 class="font-bold text-lg text-white">О приложении</h3>
-                    <p class="text-xs text-gray-400">Sonara Radio v3.0.0</p>
+                    <h3 id="infoTitle" class="font-bold text-lg text-white">О приложении</h3>
+                    <p class="text-xs text-gray-400">Sonara Radio v3.0.1</p>
                 </div>
             </div>
             <p class="text-sm text-gray-300 leading-relaxed mb-4">
@@ -1206,10 +1207,10 @@
                         <i aria-hidden="true" class="fa-solid fa-file-arrow-down text-neon-cyan"></i>
                         <span>Экспорт JSON</span>
                     </button>
-                    <label class="flex-1 py-2 bg-dark-700 hover:bg-dark-600 text-gray-200 hover:text-white rounded-xl text-xs font-medium transition-all border border-gray-700 flex items-center justify-center space-x-2 cursor-pointer">
+                    <label class="import-backup flex-1 py-2 bg-dark-700 hover:bg-dark-600 text-gray-200 hover:text-white rounded-xl text-xs font-medium transition-all border border-gray-700 flex items-center justify-center space-x-2 cursor-pointer">
                         <i aria-hidden="true" class="fa-solid fa-file-arrow-up text-neon-emerald"></i>
                         <span>Импорт JSON</span>
-                        <input type="file" id="importFile" aria-label="Импорт избранного" name="importFile" accept=".json" onchange="importFavorites(event)" class="hidden">
+                        <input type="file" id="importFile" aria-label="Импорт избранного" name="importFile" accept=".json" onchange="importFavorites(event)" class="sr-only">
                     </label>
                 </div>
                 </div>
@@ -1222,7 +1223,7 @@
                 Понятно
             </button>
         </div>
-    </div>
+    </dialog>
 
     <dialog id="libraryDialog" aria-labelledby="libraryTitle" class="library rounded-2xl bg-dark-800 text-white">
         <div class="libraryRow"><h2 class="font-semibold" id="libraryTitle"></h2>
@@ -1297,7 +1298,7 @@
         let currentBitrate = 0;
         function filterByBitrate(val) {
             currentBitrate = parseInt(val, 10);
-            applyFilterAndSort();
+            if (!loadingCatalog) applyFilterAndSort();
         }
         
         async function populateCountriesSelect() {
@@ -1306,7 +1307,8 @@
                 const select = document.getElementById('countrySelect');
                 if (!select || !Array.isArray(data)) return;
                 
-                const countries = data.filter(country => country?.name && country.iso_3166_1);
+                const countries = data.filter(country => typeof country?.name === 'string' && /^[a-z]{2}$/i.test(country.iso_3166_1));
+                if (!countries.length) return;
                 countries.sort((a, b) => safeNumber(b.stationcount) - safeNumber(a.stationcount));
                 
                 select.replaceChildren();
@@ -1315,8 +1317,7 @@
                 defaultOpt.textContent = 'Все страны';
                 select.appendChild(defaultOpt);
 
-                const topCountries = countries.slice(0, 150);
-                topCountries.forEach(c => {
+                countries.forEach(c => {
                     if (c && c.name && c.iso_3166_1) {
                         const opt = document.createElement('option');
                         opt.value = String(c.iso_3166_1);
@@ -1324,6 +1325,15 @@
                         select.appendChild(opt);
                     }
                 });
+                if (currentCountry) {
+                    const match = countries.find(c => countryMatches({ country: c.name, countrycode: c.iso_3166_1 }, currentCountry));
+                    if (!match) {
+                        const option = document.createElement('option');
+                        option.value = option.textContent = currentCountry;
+                        select.appendChild(option);
+                    }
+                    select.value = currentCountry = match?.iso_3166_1 || currentCountry;
+                }
             } catch (err) {
                 console.error('Failed to load countries list', err);
             }
@@ -1349,6 +1359,30 @@
         function savePreference(key, value) {
             try { localStorage.setItem(key, value); }
             catch (error) { console.warn("Could not save preference:", key, error); }
+        }
+
+        // Keep related keys and in-memory state consistent if a storage write fails.
+        function saveLibrary(changes) {
+            const previous = [];
+            try {
+                for (const [key, data] of Object.entries(changes)) {
+                    const old = localStorage.getItem(key);
+                    const value = JSON.stringify(data);
+                    if (old === value) continue;
+                    localStorage.setItem(key, value);
+                    previous.push([key, old]);
+                }
+                return true;
+            } catch {
+                for (const [key, old] of previous.reverse()) {
+                    try {
+                        if (old === null) localStorage.removeItem(key);
+                        else localStorage.setItem(key, old);
+                    } catch { showToast('Не удалось восстановить данные. Проверьте библиотеку после перезагрузки'); return false; }
+                }
+                showToast('Не удалось сохранить изменения. Проверьте место и доступ к хранилищу браузера');
+                return false;
+            }
         }
 
         function loadStringArrayFromStorage(key) {
@@ -1377,7 +1411,7 @@
         let stations = [];
         let currentStation = null;
         let favorites = loadStringArrayFromStorage('auraradio_favorites');
-        let playHistory = loadStringArrayFromStorage('auraradio_playHistory');
+        let playHistory = loadStringArrayFromStorage('auraradio_playHistory').slice(0, 20);
         let customStations = loadCustomStationsFromStorage('auraradio_custom');
         let currentTab = 'explore';
         let currentTag = '';
@@ -1403,21 +1437,23 @@
             catch { return []; }
         }
         let savedFavorites = loadSavedFavorites();
-        function saveFavoriteStation(station) {
-            if (!favorites.includes(station?.stationuuid)) return;
-            const valid = SonaraCore.normalizeSavedStations([station])[0];
-            if (!valid) return;
-            savedFavorites = [...savedFavorites.filter(s => s.stationuuid !== valid.stationuuid), valid];
-            try { localStorage.setItem('sonara_favorite_stations', JSON.stringify(savedFavorites)); }
-            catch (error) { showToast('Не удалось сохранить станцию: хранилище браузера заполнено'); }
+        function updateSavedFavorites(records, replace = true) {
+            if (!favorites.length) return;
+            const ids = new Set(favorites);
+            const known = new Map(savedFavorites.map(s => [s.stationuuid, s]));
+            const updates = records.filter(s => ids.has(s.stationuuid) && (replace || !known.has(s.stationuuid)));
+            if (!updates.length) return;
+            for (const station of SonaraCore.normalizeSavedStations(updates)) known.set(station.stationuuid, station);
+            const next = [...known.values()];
+            if (saveLibrary({ sonara_favorite_stations: next })) savedFavorites = next;
         }
-        for (const station of Object.values(loadCachedStations())) saveFavoriteStation(station);
+        updateSavedFavorites(Object.values(loadCachedStations()), false);
 
         function cacheStation(station) {
             if (!station?.stationuuid || !station.name || !station.url_resolved) return;
-            saveFavoriteStation(station);
+            updateSavedFavorites([station]);
             try {
-                const cache = loadCachedStations();
+                const cache = Object.assign(Object.create(null), loadCachedStations());
                 cache[station.stationuuid] = {
                     stationuuid: station.stationuuid, name: station.name, url_resolved: station.url_resolved,
                     favicon: station.favicon || '', tags: station.tags || '', country: station.country || '',
@@ -1451,16 +1487,21 @@
         let catalogSource = 'local';
         let catalogPreview = null;
         let catalogRetryAfter = 0;
-        const catalogStore = SonaraCore.createCatalogStore(globalThis.indexedDB);
-        function validCatalogSnapshot(value) {
-            return value?.version === 1 && Number.isFinite(value.savedAt) && Array.isArray(value.stations) && value.stations.length >= 1000
-                && value.stations.every(s => s && typeof s.stationuuid === 'string' && typeof s.name === 'string' && typeof s.url_resolved === 'string' && /^https?:\/\//i.test(s.url_resolved));
+        let catalogDB;
+        try { catalogDB = globalThis.indexedDB; } catch { /* Private browsing may deny access. */ }
+        const catalogStore = SonaraCore.createCatalogStore(catalogDB);
+        function cleanCatalog(records) {
+            if (!Array.isArray(records) || records.length < 1000) return null;
+            const clean = SonaraCore.normalizeSavedStations(records);
+            return clean.length >= 1000 ? clean : null;
         }
         const catalogReady = catalogStore.read().then(value => {
-            if (validCatalogSnapshot(value)) {
-                cachedCatalog = value;
+            if (value?.version === 1 && Number.isFinite(value.savedAt)) {
+                const stations = cleanCatalog(value.stations);
+                if (!stations) return null;
+                cachedCatalog = { ...value, stations };
                 staticRankingsUpdatedAt = value.rankingsUpdatedAt || null;
-                for (const station of value.stations) if (favorites.includes(station.stationuuid)) saveFavoriteStation(station);
+                updateSavedFavorites(stations, false);
             }
             return cachedCatalog;
         }).catch(() => null);
@@ -1475,7 +1516,9 @@
                 updatedAt: scores.size ? rankings.updatedAt : null,
                 stations: stations.map(station => {
                     const score = scores.get(station.stationuuid);
-                    return { ...station, votes: score?.votes ?? null, clickcount: score?.clickcount ?? null };
+                    return { ...station, votes: score?.votes ?? null, clickcount: score?.clickcount ?? null,
+                        bitrate: safeNumber(score?.bitrate) || station.bitrate,
+                        codec: typeof score?.codec === 'string' && score.codec ? score.codec.slice(0, 32) : station.codec };
                 })
             };
         }
@@ -1502,7 +1545,8 @@
                             if (!response.ok) continue;
                             const data = await response.json();
                             if (Array.isArray(data.stations) && data.stations.length >= 1000) {
-                                if (!validCatalogSnapshot({ version: 1, savedAt: Date.now(), stations: data.stations })) continue;
+                                data.stations = cleanCatalog(data.stations);
+                                if (!data.stations) continue;
                                 if (cachedCatalog?.updatedAt && !(Date.parse(data.updatedAt) >= Date.parse(cachedCatalog.updatedAt))) continue;
                                 let rankings = null;
                                 try {
@@ -1518,9 +1562,9 @@
                                 }
                                 staticRankingsUpdatedAt = merged.updatedAt;
                                 cachedCatalog = { version: 1, savedAt: Date.now(), updatedAt: Number.isFinite(Date.parse(data.updatedAt)) ? data.updatedAt : null, rankingsUpdatedAt: merged.updatedAt, stations: merged.stations };
-                                for (const station of merged.stations) if (favorites.includes(station.stationuuid)) saveFavoriteStation(station);
+                                updateSavedFavorites(merged.stations, false);
                                 const persisted = await catalogStore.write(cachedCatalog);
-                                if (!persisted && globalThis.indexedDB) showToast('Каталог загружен, но браузер не смог сохранить его');
+                                if (!persisted && catalogDB) showToast('Каталог загружен, но браузер не смог сохранить его');
                                 if (requestId === activeRequestId && catalogSource === 'cache' && catalogPreview?.requestId === requestId) {
                                     renderCatalogPreview(catalogPreview.paths, merged.stations, requestId);
                                 }
@@ -1576,10 +1620,13 @@
             }
             if (path.startsWith('/stations/byuuid')) {
                 const url = new URL(path, 'https://catalog.local');
-                const ids = url.searchParams.get('uuids')?.split(',') || (url.pathname.split('/')[3] ? [decodeURIComponent(url.pathname.split('/')[3])] : []);
-                const found = new Map(catalog.filter(s => ids.includes(s.stationuuid)).map(s => [s.stationuuid, s]));
+                const ids = url.search.startsWith('?uuids=')
+                    ? url.search.slice(7).split(',').map(decodeURIComponent)
+                    : [decodeURIComponent(url.pathname.split('/')[3] || '')];
+                const requested = new Set(ids);
+                const found = new Map(catalog.filter(s => requested.has(s.stationuuid)).map(s => [s.stationuuid, s]));
                 const cache = loadCachedStations();
-                return ids.map(id => found.get(id) || savedFavorites.find(s => s.stationuuid === id) || cache[id]).filter(Boolean);
+                return ids.map(id => found.get(id) || savedFavorites.find(s => s.stationuuid === id) || (Object.hasOwn(cache, id) ? cache[id] : null)).filter(Boolean);
             }
             if (path.startsWith('/stations/bytag/')) {
                 const tag = decodeURIComponent(path.split('?')[0].split('/')[3] || '').toLowerCase();
@@ -1592,8 +1639,12 @@
                 const tag = (params.get('tag') || '').toLowerCase();
                 const limit = Number(params.get('limit')) || 100;
                 if (params.get('order') === 'random') {
-                    const start = Math.floor(Math.random() * Math.max(1, catalog.length - limit));
-                    return catalog.slice(start, start + limit);
+                    const pool = [...catalog];
+                    for (let i = 0; i < Math.min(limit, pool.length); i++) {
+                        const j = i + Math.floor(Math.random() * (pool.length - i));
+                        [pool[i], pool[j]] = [pool[j], pool[i]];
+                    }
+                    return pool.slice(0, limit);
                 }
                 return catalog.filter(s => (!name || s.name.toLowerCase().includes(name)) && (!tag || String(s.tags || '').toLowerCase().includes(tag))).slice(0, limit);
             }
@@ -1615,7 +1666,7 @@
         let apiUnavailableUntil = 0;
         async function fetchApi(path) {
             if (path.startsWith('/url/')) return fetch(`${API_MIRRORS[0]}${path}`, { signal: AbortSignal.timeout(2500) }).then(r => r.json());
-            const requestId = activeRequestId;
+            const requestId = path.startsWith('/stations/byuuid/') || path === '/countries' ? null : activeRequestId;
             if (Date.now() >= apiUnavailableUntil) {
                 const mirrors = [preferredApiMirror, ...API_MIRRORS.filter(url => url !== preferredApiMirror)];
                 for (const baseUrl of mirrors) {
@@ -1625,11 +1676,12 @@
                         const data = await response.json();
                         if (!Array.isArray(data)) throw new Error("Unexpected catalog response");
                         const records = path.startsWith("/stations/") ? SonaraCore.normalizeSavedStations(data) : data;
+                        if (!records.length && (data.length || path.startsWith('/stations/top') || path.includes('order=random'))) throw new Error('No usable records');
                         preferredApiMirror = baseUrl;
                         apiUnavailableUntil = 0;
-                        if (path.startsWith('/stations/')) for (const station of records) saveFavoriteStation(station);
+                        if (path.startsWith('/stations/')) updateSavedFavorites(records);
                         setCatalogSourceStatus('api', requestId);
-                        if (globalThis.indexedDB) catalogReady.then(() => {
+                        if (catalogDB) catalogReady.then(() => {
                             if (!cachedCatalog || Date.now() - cachedCatalog.savedAt > 6 * 60 * 60 * 1000) refreshStaticCatalog().catch(() => {});
                         });
                         return path.startsWith('/stations/byuuid') ? queryCatalog(path, records) : records;
@@ -1640,8 +1692,10 @@
                 apiUnavailableUntil = Date.now() + 60_000;
             }
             try {
+                await catalogReady;
+                const source = cachedCatalog ? 'cache' : 'static';
                 const data = queryCatalog(path, await loadStaticCatalog());
-                setCatalogSourceStatus(cachedCatalog ? 'cache' : 'static', requestId);
+                setCatalogSourceStatus(source, requestId);
                 return data;
             }
             catch (error) { console.warn('Falling back to built-in stations:', error); }
@@ -1700,7 +1754,9 @@
                 updateMediaSession(currentStation);
                 playerStatusText.textContent = 'Готово к воспроизведению';
             } else if (savedSource.kind === 'catalog') {
-                const saved = savedFavorites.find(s => s.stationuuid === savedSource.id) || loadCachedStations()[savedSource.id];
+                const cached = loadCachedStations();
+                const saved = savedFavorites.find(s => s.stationuuid === savedSource.id) ||
+                    (Object.hasOwn(cached, savedSource.id) ? cached[savedSource.id] : null);
                 if (saved) {
                     currentStation = saved;
                     updatePlayerInfo(saved);
@@ -1711,7 +1767,7 @@
                     .then(data => {
                         if (data && data.length > 0) {
                             // Don't autoplay on load, just set station info
-                            if (currentStation) return;
+                            if (currentStation && (currentStation !== saved || playbackController.snapshot().token !== 0)) return;
                             currentStation = data[0];
                             cacheStation(currentStation);
                             updatePlayerInfo(currentStation);
@@ -1750,9 +1806,12 @@
                 if (!Number.isFinite(audioElement.duration)) playbackController.fail(activeAttemptToken, 'ended');
                 else playbackController.stop('ended');
             });
-            audioElement.addEventListener('error', () => playbackController.fail(activeAttemptToken, 'network'));
+            audioElement.addEventListener('error', () => {
+                if (audioElement.error) playbackController.fail(activeAttemptToken, 'network');
+            });
             audioElement.addEventListener('pause', () => {
                 if (playbackController.snapshot().phase !== 'playing') return;
+                if (audioElement.paused === false) return;
                 if (audioElement.ended && !Number.isFinite(audioElement.duration)) playbackController.fail(activeAttemptToken, 'ended');
                 else playbackController.stop(audioElement.ended ? 'ended' : 'paused');
             });
@@ -1771,7 +1830,7 @@
             if (expanded) {
                 document.getElementById('playerExtras').classList.remove('mobile-open');
                 document.getElementById('mobileMoreBtn').setAttribute('aria-expanded', 'false');
-                document.getElementById('sleepMenu').classList.add('hidden');
+                setSleepMenu(false);
             }
             sidebar.classList[expanded ? 'add' : 'remove']('mobile-open');
             document.getElementById('mobileMenuBackdrop').classList[expanded ? 'add' : 'remove']('mobile-open');
@@ -1788,7 +1847,7 @@
             const expanded = !extras.classList.contains('mobile-open');
             extras.classList[expanded ? 'add' : 'remove']('mobile-open');
             document.getElementById('mobileMoreBtn').setAttribute('aria-expanded', String(expanded));
-            if (!expanded) document.getElementById('sleepMenu').classList.add('hidden');
+            if (!expanded) setSleepMenu(false);
         }
         function focusMobileSearch() {
             setMobileMenu(false);
@@ -1798,25 +1857,28 @@
         function placeResponsiveFilters() {
             const toolbar = document.getElementById('catalogToolbar');
             const slot = document.getElementById('mobileFilterSlot');
-            if (window.innerWidth < 1024) { if (toolbar.parentElement !== slot) slot.appendChild(toolbar); }
-            else document.getElementById('catalogToolbarAnchor').after(toolbar);
+            if (window.matchMedia('(max-width: 1023px)').matches) { if (toolbar.parentElement !== slot) slot.appendChild(toolbar); }
+            else if (toolbar.parentElement === slot) document.getElementById('catalogToolbarAnchor').after(toolbar);
         }
         function initializeResponsiveControls() {
+            window.matchMedia('(max-width: 1023px)').addEventListener('change', placeResponsiveFilters);
             placeResponsiveFilters();
             syncPlayerHeight();
             if (typeof ResizeObserver !== 'undefined') new ResizeObserver(syncPlayerHeight).observe(document.getElementById('radioPlayer'));
             window.addEventListener('resize', () => {
                 placeResponsiveFilters();
-                if (window.innerWidth >= 1024 && document.getElementById('appSidebar').classList.contains('mobile-open')) setMobileMenu(false);
+                if (!window.matchMedia('(max-width: 1023px)').matches && document.getElementById('appSidebar').classList.contains('mobile-open')) setMobileMenu(false);
                 syncPlayerHeight();
             });
             document.addEventListener('click', e => {
+                if (!e.target.closest('#sleepMenu, #sleepTimerBtn, dialog')) setSleepMenu(false);
                 if (document.getElementById('appSidebar').classList.contains('mobile-open') && e.target.closest('#appSidebar button:not(#mobileMenuClose)')) setMobileMenu(false);
             });
             document.addEventListener('change', e => {
                 if (document.getElementById('appSidebar').classList.contains('mobile-open') && e.target.closest('#catalogToolbar')) setMobileMenu(false);
             });
             document.addEventListener('keydown', e => {
+                if (document.querySelector('dialog[open]')) return;
                 const sidebar = document.getElementById('appSidebar');
                 if (e.key === 'Tab' && sidebar.classList.contains('mobile-open')) {
                     const controls = [...sidebar.querySelectorAll('button, a, input, select')].filter(node => !node.disabled && node.getClientRects().length);
@@ -1825,6 +1887,10 @@
                     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
                 }
                 if (e.key === 'Escape') {
+                    if (!document.getElementById('sleepMenu').classList.contains('hidden')) {
+                        setSleepMenu(false);
+                        document.getElementById('sleepTimerBtn').focus();
+                    }
                     if (document.getElementById('appSidebar').classList.contains('mobile-open')) setMobileMenu(false);
                     if (document.getElementById('playerExtras').classList.contains('mobile-open')) { toggleMobileExtras(); document.getElementById('mobileMoreBtn').focus(); }
                 }
@@ -1836,6 +1902,10 @@
             clearTimeout(searchTimeout);
             searchTimeout = null;
             ++activeRequestId;
+            if (tab === 'favorites' && currentTab !== tab) {
+                currentSort = 'manual';
+                document.getElementById('sortSelect').value = currentSort;
+            }
             currentTab = tab;
             window.scrollTo?.({ top: 0, behavior: 'instant' });
             updateLibraryTools();
@@ -1876,16 +1946,16 @@
         function filterByCountry(country) {
             currentCountry = country;
             displayedCount = 40;
-            applyFilterAndSort();
+            if (!loadingCatalog) applyFilterAndSort();
         }
 
         function sortStations(sortBy) {
             currentSort = sortBy;
-            applyFilterAndSort();
+            if (!loadingCatalog) applyFilterAndSort();
         }
 
-        function applyFilterAndSort() {
-            let filtered = [...allLoadedStations];
+        function filteredStations(input) {
+            let filtered = [...input];
             if (currentTab === 'favorites') {
                 const byId = new Map(filtered.map(s => [s.stationuuid, s]));
                 filtered = groupIds().map(id => byId.get(id)).filter(Boolean);
@@ -1893,7 +1963,7 @@
             if (currentCountry) {
                 filtered = filtered.filter(s => countryMatches(s, currentCountry));
             }
-            if (currentBitrate > 0) {
+            if (currentBitrate > 0 && !document.getElementById('bitrateSelect').disabled) {
                 filtered = filtered.filter(s => (s.bitrate || 0) >= currentBitrate);
             }
 
@@ -1907,7 +1977,23 @@
                 });
             }
 
-            stations = filtered;
+            return filtered;
+        }
+        function applyFilterAndSort() {
+            const bitrate = document.getElementById('bitrateSelect');
+            const available = allLoadedStations.some(s => s.bitrate > 0);
+            bitrate.disabled = !available;
+            bitrate.value = available ? String(currentBitrate) : '0';
+            if (!available && currentSort === 'bitrate') {
+                currentSort = currentTab === 'favorites' ? 'manual' : 'clicks';
+                document.getElementById('sortSelect').value = currentSort;
+            }
+            if (bitrate.options) {
+                bitrate.options[0].textContent = available ? 'Любой битрейт' : 'Битрейт неизвестен';
+                document.getElementById('sortSelect').querySelector('[value="bitrate"]').disabled = !available;
+            }
+            if (currentTab === 'genres-list') return renderGenres();
+            stations = filteredStations(allLoadedStations);
             renderStations(stations.slice(0, displayedCount));
 
             const loadMoreContainer = document.getElementById('loadMoreContainer');
@@ -2069,7 +2155,7 @@
             if (playHistory.length === 0) {
                 stations = [];
                 allLoadedStations = [];
-                renderStations([]);
+                applyFilterAndSort();
                 return;
             }
 
@@ -2115,8 +2201,9 @@
             const visible = currentTab === 'favorites';
             document.getElementById('favoriteTools').hidden = !visible;
             document.getElementById('manualOrder').hidden = !visible;
-            if (visible || currentSort === 'manual') {
-                currentSort = visible ? 'manual' : 'clicks';
+            document.getElementById('sortControls').hidden = ['history', 'random'].includes(currentTab);
+            if (!visible && currentSort === 'manual') {
+                currentSort = 'clicks';
                 document.getElementById('sortSelect').value = currentSort;
             }
             if (!visible) return;
@@ -2132,6 +2219,8 @@
         }
         function selectGroup(name) {
             selectedGroup = name;
+            currentSort = 'manual';
+            document.getElementById('sortSelect').value = currentSort;
             displayedCount = 40;
             updateLibraryTools();
             applyFilterAndSort();
@@ -2146,23 +2235,29 @@
             return body;
         }
         function saveGroups() {
-            savePreference('sonara_groups', JSON.stringify(groups));
+            return saveLibrary({ sonara_groups: groups });
         }
         function editGroup(action) {
-            const group = groups.find(g => g.name === selectedGroup);
+            const originalName = selectedGroup;
+            let next = groups.map(g => ({ ...g }));
+            const group = next.find(g => g.name === selectedGroup);
             if (action === 'delete') {
                 if (!confirm('Удалить группу? Станции останутся в избранном.')) return;
-                groups = groups.filter(g => g !== group);
+                next = next.filter(g => g !== group);
                 selectedGroup = '';
             } else {
                 const name = prompt('Название группы', action === 'rename' ? selectedGroup : '')?.trim().slice(0, 60);
                 if (!name) return;
                 if (groups.some(g => g.name === name)) return alert('Такая группа уже есть');
                 if (action === 'rename') group.name = name;
-                else groups.push({ name, ids: [] });
+                else next.push({ name, ids: [] });
                 selectedGroup = name;
             }
-            saveGroups();
+            if (!saveLibrary({ sonara_groups: next })) {
+                selectedGroup = originalName;
+                return;
+            }
+            groups = next;
             selectGroup(selectedGroup);
             manageGroups();
         }
@@ -2227,8 +2322,8 @@
                 clear.textContent = 'Сбросить статистику';
                 clear.onclick = () => {
                     if (!confirm('Удалить историю времени и запусков?')) return;
+                    if (!saveLibrary({ sonara_listening: [] })) return;
                     listening.clear();
-                    savePreference('sonara_listening', '[]');
                     if (activeListening) {
                         activeListening = null;
                         countedStart = false;
@@ -2272,17 +2367,15 @@
                 }
                 const group = groups.find(g => g.name === target);
                 const oldCount = group ? group.ids.length : favorites.length;
-                localStorage.setItem('auraradio_custom', JSON.stringify(next));
-                localStorage.setItem('auraradio_favorites', JSON.stringify([...ids]));
+                const updated = group && { ...group, ids: [...new Set([...group.ids, ...added])] };
+                const nextGroups = groups.map(g => g === group ? updated : g);
+                if (!saveLibrary({ auraradio_custom: next, auraradio_favorites: [...ids], sonara_groups: nextGroups })) return;
                 customStations = next;
                 favorites = [...ids];
-                if (group) {
-                    group.ids = [...new Set([...group.ids, ...added])];
-                    saveGroups();
-                }
+                groups = nextGroups;
                 updateFavCountBadge();
-                if (currentTab === 'favorites') loadFavorites();
-                showToast('Добавлено станций: ' + ((group ? group.ids.length : ids.size) - oldCount));
+                if (currentTab === 'favorites') loadFavorites(true);
+                showToast('Добавлено станций: ' + ((updated ? updated.ids.length : ids.size) - oldCount));
             } catch (error) {
                 showToast(error.message === 'HLS' ? 'Это поток HLS. Добавьте его ссылку как свою станцию' : 'Не удалось прочитать или сохранить плейлист');
             }
@@ -2322,7 +2415,12 @@
                     box.onchange = () => {
                         if (box.checked) ids.push(id);
                         else ids.splice(i, 1);
-                        saveGroups();
+                        if (!saveGroups()) {
+                            if (box.checked) ids.pop();
+                            else ids.splice(i, 0, id);
+                            box.checked = !box.checked;
+                            return;
+                        }
                         selectGroup(selectedGroup);
                         manageGroups();
                         [...body.querySelectorAll('input')].find(item => item.dataset.id === id)?.focus();
@@ -2342,8 +2440,10 @@
                     button.disabled = next < 0 || next >= ids.length;
                     button.onclick = () => {
                         [ids[i], ids[next]] = [ids[next], ids[i]];
-                        if (selectedGroup) saveGroups();
-                        else savePreference('auraradio_favorites', JSON.stringify(favorites));
+                        if (!(selectedGroup ? saveGroups() : saveLibrary({ auraradio_favorites: favorites }))) {
+                            [ids[i], ids[next]] = [ids[next], ids[i]];
+                            return;
+                        }
                         selectGroup(selectedGroup);
                         manageGroups();
                         body.children[next + 1].children[delta < 0 ? 1 : 2].focus();
@@ -2354,25 +2454,21 @@
             });
         }
 
-        async function loadFavorites() {
+        async function loadFavorites(keepFilters = false) {
             updateLibraryTools();
             const reqId = ++activeRequestId;
+            if (!keepFilters) {
+                currentCountry = '';
+                document.getElementById('countrySelect').value = '';
+                displayedCount = 40;
+            }
             if (favorites.length === 0) {
                 document.getElementById('catalogSourceStatus').textContent = '';
-                stations = [];
                 allLoadedStations = [];
-                renderStations([]);
-                const loadMoreContainer = document.getElementById('loadMoreContainer');
-                if (loadMoreContainer) loadMoreContainer.classList.add('hidden');
+                applyFilterAndSort();
                 return;
             }
-
             showLoading(true);
-            currentCountry = '';
-            const countrySelect = document.getElementById('countrySelect');
-            if (countrySelect) countrySelect.value = '';
-            displayedCount = 40;
-
             try {
                 const apiUuids = favorites.filter(uuid => !uuid.startsWith('custom_'));
                 const customUuids = favorites.filter(uuid => uuid.startsWith('custom_'));
@@ -2383,9 +2479,12 @@
                 applyFilterAndSort();
                 const missing = apiUuids.filter(id => !data.some(s => s.stationuuid === id));
                 if (missing.length > 0) {
-                    const fetched = await fetchApi(`/stations/byuuid?uuids=${missing.map(encodeURIComponent).join(',')}`);
-                    for (const station of fetched) saveFavoriteStation(station);
-                    data = [...data, ...fetched];
+                    for (let i = 0; i < missing.length; i += 50) {
+                        const ids = missing.slice(i, i + 50).map(encodeURIComponent).join(',');
+                        const fetched = await fetchApi(`/stations/byuuid?uuids=${ids}`);
+                        if (reqId !== activeRequestId || currentTab !== 'favorites') return;
+                        data.push(...fetched);
+                    }
                 }
                 if (reqId !== activeRequestId || currentTab !== 'favorites') return;
                 allLoadedStations = [...data.filter(s => s.url_resolved && s.name), ...customData];
@@ -2507,10 +2606,14 @@
                 </div>`;
         }
 
+        let genreResults = [];
         async function loadGenresList() {
+            genreResults = [];
             const reqId = ++activeRequestId;
             showLoading(true);
             currentTab = 'genres-list';
+            currentCountry = '';
+            document.getElementById('countrySelect').value = '';
             updateLibraryTools();
             sectionTitle.innerHTML = `<i aria-hidden="true" class="fa-solid fa-list-ul text-neon-purple"></i><span>Подборки по жанрам</span>`;
             sectionSubtitle.textContent = 'До 16 станций в каждом из восьми жанров';
@@ -2527,10 +2630,6 @@
             ];
 
             try {
-                let htmlContent = '';
-                let genreCount = 0;
-                let allFetchedStations = [];
-
                 const promises = mainGenres.map(genre => 
                     fetchApi(`/stations/bytag/${encodeURIComponent(genre.id)}?limit=16`)
                         .then(data => ({ genre, data }))
@@ -2543,43 +2642,9 @@
                 const results = await Promise.all(promises);
                 if (reqId !== activeRequestId || currentTab !== 'genres-list') return;
                 
-                for (const result of results) {
-                    const genre = result.genre;
-                    const validStations = result.data.filter(s => s.url_resolved && s.name);
-                    allFetchedStations.push(...validStations);
-                    
-                    if (validStations.length > 0) {
-                        genreCount++;
-                        htmlContent += `
-                            <div class="col-span-full mb-8">
-                                <div class="flex items-center justify-between mb-4 pb-2 border-b border-gray-800">
-                                    <h3 class="text-base font-bold text-white flex items-center space-x-2.5">
-                                        <span class="genre-dot" aria-hidden="true"></span>
-                                        <span>${genre.name}</span>
-                                    </h3>
-                                    <button onclick="filterByTag('${genre.id}')" class="text-xs text-neon-cyan hover:underline flex items-center space-x-1">
-                                        <span>Больше станций</span>
-                                        <i aria-hidden="true" class="fa-solid fa-arrow-right text-[10px]"></i>
-                                    </button>
-                                </div>
-                                <div class="station-list">
-                                    ${validStations.map(station => renderStationCardHTML(station)).join('')}
-                                </div>
-                            </div>
-                        `;
-                    }
-                }
-
-                allLoadedStations = allFetchedStations;
-                stations = allFetchedStations;
-                showLoading(false);
-                stationCount.textContent = 'Станций в списке — ' + stations.length + ' · жанров — ' + genreCount;
-                if (htmlContent === '') {
-                    showError();
-                } else {
-                    updateStationList(htmlContent);
-                    stationsGrid.classList.remove('hidden');
-                }
+                genreResults = results;
+                allLoadedStations = results.flatMap(result => result.data);
+                applyFilterAndSort();
             } catch (err) {
                 if (reqId !== activeRequestId || currentTab !== 'genres-list') return;
                 console.error('Failed to load genres list:', err);
@@ -2587,11 +2652,55 @@
             }
         }
 
+        function renderGenres() {
+            let htmlContent = '';
+            let genreCount = 0;
+            const allFetchedStations = [];
+            for (const result of genreResults) {
+                const genre = result.genre;
+                const validStations = filteredStations(result.data);
+                allFetchedStations.push(...validStations);
+
+                if (validStations.length > 0) {
+                    genreCount++;
+                    htmlContent += `
+                        <div class="col-span-full mb-8">
+                            <div class="flex items-center justify-between mb-4 pb-2 border-b border-gray-800">
+                                <h3 class="text-base font-bold text-white flex items-center space-x-2.5">
+                                    <span class="genre-dot" aria-hidden="true"></span>
+                                    <span>${genre.name}</span>
+                                </h3>
+                                <button onclick="filterByTag('${genre.id}')" class="text-xs text-neon-cyan hover:underline flex items-center space-x-1">
+                                    <span>Больше станций</span>
+                                    <i aria-hidden="true" class="fa-solid fa-arrow-right text-[10px]"></i>
+                                </button>
+                            </div>
+                            <div class="station-list">
+                                ${validStations.map(station => renderStationCardHTML(station)).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
+            stations = [...new Map(allFetchedStations.map(s => [s.stationuuid, s])).values()];
+            showLoading(false);
+            stationCount.textContent = 'Станций в списке — ' + stations.length + ' · жанров — ' + genreCount;
+            if (htmlContent === '') {
+                renderStations([]);
+                document.getElementById('emptyHint').textContent = 'Измените фильтры или обновите подборки.';
+            } else {
+                emptyState.classList.add('hidden');
+                updateStationList(htmlContent);
+                stationsGrid.classList.remove('hidden');
+            }
+        }
+
         function addToHistory(uuid) {
             if (!uuid) return;
             playHistory = playHistory.filter(id => id !== uuid);
             playHistory.unshift(uuid);
-            if (playHistory.length > 20) playHistory.pop();
+            if (playHistory.length > 20) playHistory.length = 20;
             savePreference('auraradio_playHistory', JSON.stringify(playHistory));
         }
 
@@ -2660,7 +2769,7 @@
             playStreamUrl(currentStation.url_resolved);
         }
         const nowPlaying = document.getElementById('nowPlaying');
-        let metadataRequest = null, metadataTimer = null, metadataToken = null;
+        let metadataRequest = null, metadataTimer = null, metadataToken = null, icySupported = false;
         function displayTrack(text) {
             const title = String(text || '').replace(/[\x00-\x1f]/g, ' ').trim().slice(0, 512);
             if (nowPlaying.textContent === title) return;
@@ -2681,6 +2790,7 @@
         }
         function stopMetadata() {
             metadataToken = null;
+            icySupported = false;
             clearTimeout(metadataTimer);
             metadataRequest?.abort();
             metadataRequest = null;
@@ -2696,11 +2806,14 @@
                     credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer'
                 });
                 const title = await SonaraCore.readIcyTitle(response);
-                if (title === null || metadataToken !== token || request.signal.aborted) return;
-                if (title !== undefined) displayTrack(title);
+                if (metadataToken !== token || request.signal.aborted) return;
+                if (title === null && !icySupported) return;
+                icySupported = true;
+                if (typeof title === 'string') displayTrack(title);
                 metadataTimer = setTimeout(() => pollMetadata(url, token), 30000);
             } catch {
-                // A stream may allow media playback but deny access to ICY headers.
+                // Only retry after a working ICY endpoint has had a transient failure.
+                if (metadataToken === token && icySupported) metadataTimer = setTimeout(() => pollMetadata(url, token), 30000);
             } finally {
                 clearTimeout(timeout);
                 request.abort();
@@ -2924,10 +3037,10 @@
             if (currentStation?.stationuuid === uuid) cancelNextStationCountdown();
             document.getElementById('streamUrlsTitle').textContent = 'Адреса: ' + editingStreamStation.name;
             document.getElementById('streamUrlsInput').value = stationUrls(editingStreamStation).join('\n');
-            document.getElementById('streamUrlsModal').classList.remove('hidden');
+            openDialog('streamUrlsModal');
         }
         function closeStreamUrlsModal() {
-            document.getElementById('streamUrlsModal').classList.add('hidden');
+            closeDialog('streamUrlsModal');
             editingStreamStation = null;
         }
         function copyEditedStreamUrl() {
@@ -2941,10 +3054,9 @@
             const station = { ...editingStreamStation, url_resolved: urls[0], alternate_urls: urls.slice(1) };
             const nextOverrides = [...streamOverrides.filter(s => s.stationuuid !== station.stationuuid), { stationuuid: station.stationuuid, urls }];
             const nextCustom = customStations.map(s => s.stationuuid === station.stationuuid ? station : s);
-            try {
-                localStorage.setItem('sonara_stream_urls', JSON.stringify(nextOverrides));
-                if (station.stationuuid.startsWith('custom_')) localStorage.setItem('auraradio_custom', JSON.stringify(nextCustom));
-            } catch { showToast('Не удалось сохранить адреса в браузере'); return; }
+            const changes = { sonara_stream_urls: nextOverrides };
+            if (station.stationuuid.startsWith('custom_')) changes.auraradio_custom = nextCustom;
+            if (!saveLibrary(changes)) return;
             rememberStream(station.stationuuid);
             streamOverrides = nextOverrides; customStations = nextCustom;
             cacheStation(station);
@@ -2952,6 +3064,9 @@
             if (currentStation?.stationuuid === station.stationuuid) currentStation = station;
             stations = stations.map(s => s.stationuuid === station.stationuuid ? station : s);
             allLoadedStations = allLoadedStations.map(s => s.stationuuid === station.stationuuid ? station : s);
+            for (const card of document.querySelectorAll('.station-card')) {
+                if (card.dataset.uuid === station.stationuuid) card.querySelector('.station-card-copy').dataset.url = urls[0];
+            }
             closeStreamUrlsModal();
             if (restart) retryCurrentStation();
             showToast(restart ? 'Адреса сохранены. Переподключаемся' : 'Адреса станции сохранены');
@@ -2960,10 +3075,10 @@
             document.getElementById('customName').value = '';
             document.getElementById('customUrl').value = '';
             document.getElementById('customBackupUrls').value = '';
-            document.getElementById('customModal').classList.remove('hidden');
+            openDialog('customModal');
         }
         function closeCustomModal() {
-            document.getElementById('customModal').classList.add('hidden');
+            closeDialog('customModal');
         }
         function saveCustomStation() {
             const urls = readStreamUrls([document.getElementById('customUrl').value, document.getElementById('customBackupUrls').value].join('\n'));
@@ -2976,10 +3091,7 @@
             if (!station) { showToast('Введите название и корректный адрес потока http:// или https://'); return; }
             const nextCustom = [...customStations, station];
             const nextFavorites = [...favorites, station.stationuuid];
-            try {
-                localStorage.setItem('auraradio_custom', JSON.stringify(nextCustom));
-                localStorage.setItem('auraradio_favorites', JSON.stringify(nextFavorites));
-            } catch { showToast('Не удалось сохранить станцию в браузере'); return; }
+            if (!saveLibrary({ auraradio_custom: nextCustom, auraradio_favorites: nextFavorites })) return;
             customStations = nextCustom;
             favorites = nextFavorites;
             selectedGroup = '';
@@ -2993,18 +3105,17 @@
             if (event) event.stopPropagation();
 
             const index = favorites.indexOf(uuid);
-            if (index > -1) {
-                favorites.splice(index, 1);
-                groups = SonaraCore.normalizeGroups(groups, favorites);
-                saveGroups();
-                savedFavorites = savedFavorites.filter(s => s.stationuuid !== uuid);
-                localStorage.setItem('sonara_favorite_stations', JSON.stringify(savedFavorites));
-            } else {
-                favorites.push(uuid);
-                cacheStation(stations.find(s => s.stationuuid === uuid) || currentStation);
-            }
-
-            localStorage.setItem('auraradio_favorites', JSON.stringify(favorites));
+            const adding = index === -1;
+            const next = adding ? [...favorites, uuid] : favorites.filter(id => id !== uuid);
+            const nextGroups = SonaraCore.normalizeGroups(groups, next);
+            const station = stations.find(s => s.stationuuid === uuid) ||
+                (currentStation?.stationuuid === uuid ? currentStation : null);
+            const saved = savedFavorites.filter(s => s.stationuuid !== uuid);
+            if (adding && station) saved.push(...SonaraCore.normalizeSavedStations([station]));
+            if (!saveLibrary({ sonara_favorite_stations: saved, auraradio_favorites: next, sonara_groups: nextGroups })) return;
+            favorites = next;
+            groups = nextGroups;
+            savedFavorites = saved;
             updateFavCountBadge();
 
             if (currentStation && currentStation.stationuuid === uuid) {
@@ -3020,7 +3131,7 @@
             });
 
             if (currentTab === 'favorites') {
-                loadFavorites();
+                loadFavorites(true);
             }
         }
 
@@ -3079,7 +3190,7 @@
         // Keyboard Shortcuts (play/pause, mute, next/prev, volume)
         window.addEventListener('keydown', (e) => {
             const tag = e.target && e.target.tagName;
-            if (document.getElementById('libraryDialog').open) return;
+            if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return;
             if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
 
             switch (e.code) {
@@ -3113,10 +3224,16 @@
 
         function toggleSleepMenu() {
             const menu = document.getElementById('sleepMenu');
-            if (menu) menu.classList.toggle('hidden');
+            if (menu) setSleepMenu(menu.classList.contains('hidden'));
+        }
+        function setSleepMenu(open) {
+            document.getElementById('sleepMenu').classList[open ? 'remove' : 'add']('hidden');
+            document.getElementById('sleepTimerBtn').setAttribute('aria-expanded', String(open));
         }
 
         function setSleepTimer(minutes) {
+            setSleepMenu(false);
+            document.getElementById('sleepTimerBtn').focus?.();
             sleepTimerEnd = Date.now() + minutes * 60000;
             if (sleepTimerInterval) clearInterval(sleepTimerInterval);
             sleepTimerInterval = setInterval(updateSleepTimer, 1000);
@@ -3136,7 +3253,10 @@
             if (badge) badge.classList.add('hidden');
             if (status) status.textContent = 'Выкл';
             if (cancelBtn) cancelBtn.classList.add('hidden');
-            if (notify) showToast('Таймер сна отключен');
+            if (notify) {
+                setSleepMenu(false);
+                showToast('Таймер сна отключен');
+            }
         }
 
         function updateSleepTimer() {
@@ -3192,15 +3312,11 @@
         }
 
         function showShutdownModal() {
-            const modal = document.getElementById('shutdownModal');
-            if (modal) modal.classList.remove('hidden');
+            openDialog('shutdownModal');
         }
-
         function closeShutdownModal() {
-            const modal = document.getElementById('shutdownModal');
-            if (modal) modal.classList.add('hidden');
+            closeDialog('shutdownModal');
         }
-
         function downloadShutdownInstaller() {
             const a = document.createElement('a');
             a.href = 'install-shutdown.bat';
@@ -3223,8 +3339,12 @@
         }
 
         // Show/Hide Loading Skeleton
+        let loadingCatalog = false;
         function showLoading(show) {
+            loadingCatalog = show;
             if (show) {
+                stations = [];
+                allLoadedStations = [];
                 document.getElementById('catalogSourceStatus').textContent = '';
                 stationCount.textContent = 'Загрузка…';
                 loadingState.classList.remove('hidden');
@@ -3238,20 +3358,41 @@
 
         // Show Error state
         function showError() {
+            stations = [];
+            allLoadedStations = [];
+            genreResults = [];
             renderStations([]);
             document.getElementById('emptyTitle').textContent = 'Не удалось загрузить станции';
             document.getElementById('emptyHint').textContent = 'Проверьте соединение и обновите список.';
         }
 
-        // Toggle Info Modal
+        function openDialog(id) {
+            if (document.getElementById('appSidebar').classList.contains('mobile-open')) setMobileMenu(false);
+            const dialog = document.getElementById(id);
+            dialog.classList.remove('hidden');
+            dialog.oncancel = event => {
+                event.preventDefault();
+                if (id === 'streamUrlsModal') closeStreamUrlsModal();
+                else closeDialog(id);
+            };
+            dialog.showModal?.();
+            dialog.querySelector?.('.glass-panel')?.scrollTo(0, 0);
+        }
+        function closeDialog(id) {
+            const dialog = document.getElementById(id);
+            dialog.close?.();
+            dialog.classList.add('hidden');
+        }
         function toggleThemeModal() {
-            const modal = document.getElementById('infoModal');
-            modal.classList.toggle('hidden');
+            if (document.getElementById('infoModal').open) closeDialog('infoModal');
+            else openDialog('infoModal');
         }
 
         // Toast Notification & Copy Stream URL
         function showToast(message) {
             const toast = document.getElementById('toast');
+            const host = document.querySelector('dialog[open]') || document.body;
+            if (toast.parentElement !== host) host.append(toast);
             const toastMessage = document.getElementById('toastMessage');
             toastMessage.textContent = message;
             toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
@@ -3316,16 +3457,20 @@
             reader.onload = function(e) {
                 try {
                     const imported = SonaraCore.parseBackup(e.target.result);
-                    favorites = SonaraCore.normalizeStringArray([...favorites, ...imported.favorites]);
-                    customStations = SonaraCore.normalizeCustomStations([...customStations, ...imported.customStations]);
-                    groups = SonaraCore.normalizeGroups([...groups, ...(imported.groups || [])], favorites);
-                    saveGroups();
+                    const next = SonaraCore.normalizeStringArray([...favorites, ...imported.favorites]);
+                    const custom = SonaraCore.normalizeCustomStations([...customStations, ...imported.customStations]);
+                    const nextGroups = SonaraCore.normalizeGroups([...groups, ...(imported.groups || [])], next);
                     const included = new Set([...imported.favorites, ...imported.customStations.map(s => s.stationuuid)]);
-                    streamOverrides = SonaraCore.normalizeStreamOverrides([...streamOverrides, ...imported.streamOverrides.filter(s => included.has(s.stationuuid))]);
-                    localStorage.setItem('sonara_stream_urls', JSON.stringify(streamOverrides));
-                    for (const station of imported.savedStations) saveFavoriteStation(station);
-                    localStorage.setItem('auraradio_favorites', JSON.stringify(favorites));
-                    localStorage.setItem('auraradio_custom', JSON.stringify(customStations));
+                    const overrides = SonaraCore.normalizeStreamOverrides([...streamOverrides, ...imported.streamOverrides.filter(s => included.has(s.stationuuid))]);
+                    const saved = SonaraCore.normalizeSavedStations([...imported.savedStations, ...savedFavorites]);
+                    if (!saveLibrary({ auraradio_custom: custom, sonara_favorite_stations: saved,
+                        sonara_stream_urls: overrides, auraradio_favorites: next, sonara_groups: nextGroups })) return;
+                    favorites = next;
+                    customStations = custom;
+                    groups = nextGroups;
+                    streamOverrides = overrides;
+                    savedFavorites = saved;
+                    if (currentStation) updatePlayerInfo(currentStation);
                     updateFavCountBadge();
                     reloadCurrentView();
                     showToast(`Импортировано: ${imported.favorites.length} избранных, ${imported.customStations.length} своих станций`);
@@ -3334,6 +3479,7 @@
                     showToast('Неверный формат JSON файла');
                 }
             };
+            reader.onerror = () => showToast('Не удалось прочитать файл');
             reader.readAsText(file);
             event.target.value = '';
         }

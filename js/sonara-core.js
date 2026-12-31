@@ -25,7 +25,7 @@
             if (typeof value !== 'string' || value.trim().length > 2048) continue;
             try {
                 const url = new URL(value.trim());
-                if (!['http:', 'https:'].includes(url.protocol) || urls.includes(url.href)) continue;
+                if (!['http:', 'https:'].includes(url.protocol) || url.href.length > 2048 || urls.includes(url.href)) continue;
                 urls.push(url.href);
             } catch {}
             if (urls.length === 6) break;
@@ -51,11 +51,12 @@
         if (!stationuuid || !stationuuid.startsWith('custom_')) return null;
         if (typeof s.name !== 'string' || !s.name.trim() || s.name.trim().length > 256) return null;
         if (typeof s.url_resolved !== 'string' || !s.url_resolved.trim() || s.url_resolved.trim().length > 2048) return null;
-        try { if (!['http:', 'https:'].includes(new URL(s.url_resolved.trim()).protocol)) return null; } catch { return null; }
+        const [primary] = normalizeStreamUrls([s.url_resolved]);
+        if (!primary) return null;
         const optional = (key, max, fallback = '') => typeof s[key] === 'string' ? s[key].trim().slice(0, max) : fallback;
         return {
             stationuuid, name: s.name.trim(), url_resolved: s.url_resolved.trim(),
-            alternate_urls: stationStreamUrls(s).filter(url => url !== normalizeStreamUrls([s.url_resolved])[0]),
+            alternate_urls: stationStreamUrls(s).filter(url => url !== primary),
             favicon: optional('favicon', 2048), country: optional('country', 128, 'Local'),
             state: optional('state', 128), codec: optional('codec', 32).toUpperCase(),
             bitrate: safeNumber(s.bitrate), tags: optional('tags', 512, 'custom'),
@@ -86,11 +87,11 @@
         return (Array.isArray(input) ? input : []).map(s => {
             if (!s || typeof s !== 'object') return null;
             const id = validateFavoriteUuid(s.stationuuid);
-            const [url] = normalizeStreamUrls([s.url_resolved]);
+            const [url, ...alternates] = stationStreamUrls(s);
             if (!id || seen.has(id) || typeof s.name !== 'string' || !s.name.trim() || !url) return null;
             seen.add(id);
             const result = { stationuuid: id, name: s.name.trim().slice(0, 256), url_resolved: url };
-            result.alternate_urls = stationStreamUrls(s).slice(1);
+            result.alternate_urls = alternates;
             for (const key of ['favicon', 'tags', 'country', 'countrycode', 'state', 'codec']) result[key] = typeof s[key] === 'string' ? s[key].slice(0, key === 'favicon' ? 2048 : 512) : '';
             result.bitrate = safeNumber(s.bitrate);
             for (const key of ['votes', 'clickcount']) result[key] = typeof s[key] === 'number' && Number.isFinite(s[key]) && s[key] >= 0 ? s[key] : null;
@@ -232,12 +233,13 @@
     function countryMatches(st, country) {
         if (!country) return true;
         const key = country.toLowerCase().trim();
-        const cc = (st.countrycode || '').toLowerCase().trim();
+        const cc = String(st.countrycode || '').toLowerCase().trim();
         if (cc === key) return true;
         const target = COUNTRY_ALIASES[key] || null;
-        const cname = (st.country || '').toLowerCase().trim();
+        const cname = String(st.country || '').toLowerCase().trim();
         const stationCode = (cc && COUNTRY_ALIASES[cc]) || (cname && COUNTRY_ALIASES[cname]) || null;
         if (target && stationCode) return target === stationCode;
+        if (key.length === 2) return false;
         if (target) return cname !== '' && cname.includes(key);
         return cname !== '' && (cname.includes(key) || (key.length > 3 && key.includes(cname)));
     }
